@@ -10,6 +10,7 @@ namespace pruef
 {
 double prozessZeit(); double threadZeit();                  // Rechenzeit in Sekunden
 void wache(int sekunden);                                   // nur Windows: haengt das Programm so lange, steht in der Ausgabe, wo jeder Thread gerade ist
+inline void weg(const juce::File& f) { for (int i = 0; i < 1000 && ! f.deleteFile(); ++i) juce::Thread::sleep(10); }      // Windows loescht nichts, was der Hintergrund gerade liest
 size_t belegt();                                            // Speicher des Programms
 void sperre(const juce::File& ordner, bool zu);             // Ordner, in den niemand schreiben darf
 bool allesErlaubt();                                        // als root oder Administrator greift die Sperre nicht

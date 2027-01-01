@@ -134,7 +134,7 @@ else()
   target_sources(Glutkern_Standalone PRIVATE Source/Start.cpp)
   set_source_files_properties(Source/Start.cpp PROPERTIES COMPILE_OPTIONS "/clang:-mno-avx")
 endif()
-target_compile_definitions(Glutkern PUBLIC ${GK_DEFS})
+target_compile_definitions(Glutkern PUBLIC ${GK_DEFS} $<$<BOOL:${WIN32}>:TerminateThread=gk_warteAufThread>)      # siehe Faden.cpp
 target_link_libraries(Glutkern PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>"
   GlutkernDrums juce::juce_audio_utils juce::juce_dsp
   PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags)
@@ -147,7 +147,7 @@ if(WIN32)
   target_link_options(GlutkernTests PRIVATE /DEBUG /OPT:REF /OPT:ICF)
   target_link_options(GlutkernTests PRIVATE /STACK:16777216)      # main() braucht mehr als das eine MB, das Windows sonst gibt
 endif()
-target_compile_definitions(GlutkernTests PRIVATE ${GK_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="Glutkern" GK_TESTS=1)
+target_compile_definitions(GlutkernTests PRIVATE ${GK_DEFS} $<$<BOOL:${WIN32}>:TerminateThread=gk_warteAufThread> JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="Glutkern" GK_TESTS=1)
 target_link_libraries(GlutkernTests PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>"
   GlutkernDrums juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
 
