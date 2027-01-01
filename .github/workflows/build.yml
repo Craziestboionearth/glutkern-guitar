@@ -4,6 +4,13 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      groups:
+        description: Only repeat these Windows test groups, such as "raw:aufnahme looper"
+        default: ''
+      times:
+        description: How often
+        default: '20'
 permissions:
   contents: read
 concurrency:
@@ -11,6 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   mac:
+    if: ${{ !inputs.groups }}
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -47,7 +55,9 @@ jobs:
           Expand-Archive $zip "$env:RUNNER_TEMP/sccache"
           (Get-ChildItem "$env:RUNNER_TEMP/sccache" -Recurse -Filter sccache.exe).DirectoryName >> $env:GITHUB_PATH
           "SCCACHE_DIR=$env:GITHUB_WORKSPACE\.sccache" >> $env:GITHUB_ENV
-      - run: ./build.ps1 Glutkern_Standalone Glutkern_VST3 GlutkernTests HostCheck
+      - run: if ($env:GROUPS_TO_REPEAT) { ./build.ps1 GlutkernTests } else { ./build.ps1 Glutkern_Standalone Glutkern_VST3 GlutkernTests HostCheck }
+        env:
+          GROUPS_TO_REPEAT: ${{ inputs.groups }}
       - if: always()
         run: sccache --show-stats
       - if: always()
@@ -55,10 +65,13 @@ jobs:
         with:
           path: .sccache
           key: sccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
-      - run: ./test.ps1
-      - if: success() || failure()
+      - run: if ($env:GROUPS_TO_REPEAT) { ./test.ps1 @((-split $env:GROUPS_TO_REPEAT) * [int]$env:TIMES) } else { ./test.ps1 }
+        env:
+          GROUPS_TO_REPEAT: ${{ inputs.groups }}
+          TIMES: ${{ inputs.times }}
+      - if: (success() || failure()) && !inputs.groups
         run: ./package.ps1
-      - if: success() || failure()
+      - if: (success() || failure()) && !inputs.groups
         run: ./windows/check.ps1
       - if: always()
         uses: actions/upload-artifact@v7

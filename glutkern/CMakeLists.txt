@@ -143,6 +143,8 @@ juce_add_console_app(GlutkernTests PRODUCT_NAME "GlutkernTests" ${GK_WEB})
 target_sources(GlutkernTests PRIVATE ${GK_SOURCES} Tests/main.cpp Tests/system.cpp ${GK_TEST_SOURCES})
 target_link_libraries(GlutkernTests PRIVATE ${GK_KAMERA_LIBS})
 if(WIN32)
+  target_compile_options(GlutkernTests PRIVATE /Z7)      # Namen fuer die Absturzmeldung
+  target_link_options(GlutkernTests PRIVATE /DEBUG /OPT:REF /OPT:ICF)
   target_link_options(GlutkernTests PRIVATE /STACK:16777216)      # main() braucht mehr als das eine MB, das Windows sonst gibt
 endif()
 target_compile_definitions(GlutkernTests PRIVATE ${GK_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="Glutkern" GK_TESTS=1)

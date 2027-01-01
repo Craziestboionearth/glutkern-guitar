@@ -83,6 +83,9 @@ static midi::Map mk(int kind, int num, int target, int mode, int chan = 0, float
 
 int main(int argc, char** argv)
 {
+   #if JUCE_WINDOWS
+    SystemStats::setApplicationCrashHandler([](void*) { std::cerr << "Absturz\n" << SystemStats::getStackBacktrace() << std::flush; });
+   #endif
     ScopedJuceInitialiser_GUI gui; if (argc < 3) return 2; const String mode(argv[1]); const double sr = 48000;
     if (mode == "icon") { FileOutputStream o(File(String::fromUTF8(argv[3]))); o.setPosition(0); o.truncate(); PNGImageFormat().writeImageToStream(ui::makeIcon(1024, argc > 4 ? String(argv[4]).getIntValue() : 0), o); return 0; }
     if (mode == "import")

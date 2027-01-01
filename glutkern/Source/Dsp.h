@@ -1,5 +1,6 @@
 // Klangbausteine von Glutkern. Alles hier ist echtzeitsicher (keine Allokation in process()).
 #pragma once
+#include <mutex>
 #include <juce_dsp/juce_dsp.h>
 #ifdef _WIN32      // NAM holt windows.h herein. Ohne diese Teile und Makros, sonst heissen Rectangle, near und andere dort etwas anderes
  #define NOGDI
@@ -241,6 +242,7 @@ struct Amp
         int inner = block;
         if (std::abs(msr - sr) > 1)
         {
+            static std::once_flag tables; std::call_once(tables, [] { std::make_unique<::dsp::LanczosResampler<float, 1, 12>>(48000.0f, 44100.0f); });      // seine Tabellen fuellt sonst der erste, der kommt, auch zwei Threads zugleich. Er ist 1 MB gross, zu viel fuer den Stapel eines Threads
             a->rs = std::make_unique<::dsp::ResamplingContainer<float, 1, 12>>(msr);
             const int room = std::max(block, 256);      // Reset spielt sich mit rund 40 Samples Stille ein und liest bei kleineren Puffern ueber deren Ende hinaus: lautes Knacken beim Start
             a->rs->Reset(sr, room);
