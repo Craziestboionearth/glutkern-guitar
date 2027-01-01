@@ -44,7 +44,7 @@ String Songs::about(const Song& s) { StringArray r; if (s.track != File()) r.add
 // ---- Verwalten
 void Songs::capture(Song& s) const
 {
-    const auto& u = p.practice; s.preset = p.presetFile.getRelativePathFrom(library::presets()); s.bpm = jlimit(40.0, 240.0, std::round((p.tempoFromHost() ? p.tempo() : double(p.globalNow(GTempo))) * 100) / 100);
+    const auto& u = p.practice; s.preset = library::inPresets(p.presetFile); s.bpm = jlimit(40.0, 240.0, std::round((p.tempoFromHost() ? p.tempo() : double(p.globalNow(GTempo))) * 100) / 100);
     s.track = u.file(); for (int i = 0; i < NumTrack; ++i) s.t[(size_t) i] = u.value(trackIds[i]); s.a = u.loopA(); s.b = u.loopEnd(); for (int i = 0; i < NumBeat; ++i) s.d[(size_t) i] = u.value(beatIds[i]);
 }
 static bool savedPreset(GlutkernProcessor& p) { return p.presetFile != File() && p.presetFile.isAChildOf(library::presets()) && p.presetFile.existsAsFile(); }
@@ -104,7 +104,7 @@ bool Songs::load(const String& n)
 {
     if (! take(n)) return false; const auto f = library::presets().getChildFile(now.preset); bool ok = now.preset.isNotEmpty() && f.existsAsFile();
     if (ok && f != p.presetFile) ok = p.loadPreset(f, now.scene); else if (ok && p.sceneUsed(now.scene)) p.setScene(now.scene);
-    if (! ok) problem = T("Preset fehlt:") + " " + File::createFileWithoutCheckingPath("/" + now.preset).getFileNameWithoutExtension(); equip(); return ok;
+    if (! ok) problem = T("Preset fehlt:") + " " + library::named(now.preset).getFileNameWithoutExtension(); equip(); return ok;
 }
 bool Songs::follow(const String& n) { if (! take(n)) return false; equip(); return true; }
 void Songs::leave() { if (cur.isEmpty()) return; stop(); p.practice.withoutTrack(); cur.clear(); now = {}; problem.clear(); ++revision; }

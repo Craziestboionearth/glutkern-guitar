@@ -5,7 +5,7 @@ extern "C" { typedef void (malloc_logger_t)(uint32_t, uintptr_t, uintptr_t, uint
 static std::atomic<pthread_t> rtThread { nullptr }; static std::atomic<int> rtCount { 0 };
 static void rtLog(uint32_t, uintptr_t, uintptr_t, uintptr_t, uintptr_t, uint32_t) { if (rtThread.load() == pthread_self()) ++rtCount; }
 
-static double cpuNow() { timespec t; clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t); return double(t.tv_sec) + double(t.tv_nsec) * 1e-9; }   // reine Rechenzeit, unabhaengig von anderen Programmen
+static double cpuNow() { return pruef::threadZeit(); }   // reine Rechenzeit, unabhaengig von anderen Programmen
 // Fuettert den Looper mit einem fortlaufenden Signal und sammelt nur, was der Loop dazugibt
 struct LoopRig
 {
@@ -88,7 +88,7 @@ static void looperTests(const File& root)
         p.setGlobal(GLoopSnap, 1); MemoryBlock mb; p.getStateInformation(mb); GlutkernProcessor p2; p2.setStateInformation(mb.getData(), int(mb.getSize())); check(p2.globalNow(GLoopSnap) > 0.5f && std::abs(p2.globalNow(GLoopFadeTime) - 0.5f) < 0.05f, "Einstellungen bleiben in der Sitzung");
         bool lost = false; String which; for (int l = 1; l < lang::Num; ++l) { lang::set(l); for (auto* k : keys) { const auto n = p.targetName(GlutkernProcessor::targetFromKey(k)); lang::set(0); if (n == p.targetName(GlutkernProcessor::targetFromKey(k))) { lost = true; which += String(k) + " "; } lang::set(l); } } lang::set(0); check(! lost, "In allen Sprachen uebersetzt", which);
     }
-    { const int n = rtCount; rtThread = pthread_self(); void* volatile m = std::malloc(100); rtThread = nullptr; std::free(m); check(rtCount == n + 1, "Speicher-Waechter funktioniert"); rtCount = n; }
+    { const int n = rtCount; rtThread = pthread_self(); void* volatile m = ::operator new(100); rtThread = nullptr; ::operator delete(m); check(rtCount == n + 1, "Speicher-Waechter funktioniert"); rtCount = n; }
     malloc_logger = nullptr; check(rtCount == 0, "Audio-Thread holt und gibt nie Speicher", String(rtCount.load()));
 }
 

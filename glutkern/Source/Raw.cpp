@@ -1,26 +1,17 @@
 #include "Raw.h"
 #include "PluginProcessor.h"
-#include <fcntl.h>
-#include <sys/file.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include "Platte.h"
 using namespace juce;
 using namespace gk;
 
 namespace raw
 {
 // ---- WAV-Datei
-static bool writeAll(int fd, const void* d, size_t n, int64 at, int64& written, int& err)
-{
-    auto* c = static_cast<const char*>(d); written = 0;
-    while (n > 0) { const auto k = ::pwrite(fd, c, n, at); if (k < 0 && errno == EINTR) continue; if (k <= 0) { err = k < 0 ? errno : EIO; return false; } c += k; at += k; written += k; n -= (size_t) k; }
-    return true;
-}
+static bool writeAll(int fd, const void* d, size_t n, int64 at, int64& written, int& err) { written = platte::schreib(fd, d, n, at, err); return written == (int64) n; }
 bool WavFile::create(const File& f, int channels, int rate)
 {
-    close(); err = 0; bytes = 0; chans = channels; sr = rate; fd = ::open(f.getFullPathName().toRawUTF8(), O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0644);   // O_EXCL: zwei Instanzen bekommen nie dieselbe Datei
-    if (fd < 0) { err = errno; return false; }
-    ::flock(fd, LOCK_EX | LOCK_NB); if (writeHead()) return true; const int e = err; close(); ::unlink(f.getFullPathName().toRawUTF8()); err = e; return false;
+    close(); err = 0; bytes = 0; chans = channels; sr = rate; fd = platte::neu(f, err); if (fd < 0) return false;
+    if (writeHead()) return true; const int e = err; close(); f.deleteFile(); err = e; return false;
 }
 bool WavFile::writeHead()
 {
@@ -31,22 +22,13 @@ bool WavFile::writeHead()
 }
 bool WavFile::append(const float* d, int n)
 {
-    if (fd < 0) return false; int64 w = 0; const bool ok = writeAll(fd, d, size_t(n) * size_t(chans) * 4, HeadSize + bytes, w, err); bytes += w - w % (4 * chans); const int e = err; const bool head = writeHead(); if (! ok) { err = e; (void) ::ftruncate(fd, HeadSize + bytes); } return ok && head;
+    if (fd < 0) return false; int64 w = 0; const bool ok = writeAll(fd, d, size_t(n) * size_t(chans) * 4, HeadSize + bytes, w, err); bytes += w - w % (4 * chans); const int e = err; const bool head = writeHead(); if (! ok) { err = e; platte::kuerzen(fd, HeadSize + bytes); } return ok && head;
 }
-bool WavFile::truncate(int64 n) { bytes = jmin(bytes, n * 4 * chans); return writeHead() && ::ftruncate(fd, HeadSize + bytes) == 0; }
-void WavFile::sync() { if (fd >= 0) ::fsync(fd); }
-void WavFile::close() { if (fd >= 0) { ::fsync(fd); ::close(fd); fd = -1; } }
+bool WavFile::truncate(int64 n) { bytes = jmin(bytes, n * 4 * chans); return writeHead() && platte::kuerzen(fd, HeadSize + bytes); }
+void WavFile::sync() { if (fd >= 0) platte::sichern(fd); }
+void WavFile::close() { if (fd >= 0) { platte::sichern(fd); platte::zu(fd); fd = -1; } }
 
-bool isBeingRecorded(const File& f)
-{
-    const int d = ::open(f.getFullPathName().toRawUTF8(), O_RDONLY | O_CLOEXEC); if (d < 0) return false; const bool held = ::flock(d, LOCK_SH | LOCK_NB) != 0 && errno == EWOULDBLOCK; ::close(d); return held;
-}
-// Umbenennen, ohne je etwas zu ueberschreiben
-static int moveNew(const File& a, const File& b)
-{
-    const auto x = a.getFullPathName(), y = b.getFullPathName(); if (::renamex_np(x.toRawUTF8(), y.toRawUTF8(), RENAME_EXCL) == 0) return 0; if (errno != ENOTSUP && errno != EINVAL) return errno;
-    if (b.exists()) return EEXIST; return ::rename(x.toRawUTF8(), y.toRawUTF8()) == 0 ? 0 : errno;    // Laufwerke ohne diese Funktion, etwa exFAT
-}
+bool isBeingRecorded(const File& f) { return platte::gesperrt(f); }
 static std::unique_ptr<AudioFormatReader> readerFor(const File& f) { AudioFormatManager m; m.registerBasicFormats(); return std::unique_ptr<AudioFormatReader>(m.createReaderFor(f)); }
 
 // ---- Take lesen
@@ -205,7 +187,7 @@ Exporter::Result Exporter::render()
         if (k > 0 && ! w.append(o.data(), k / 2)) return drop(CannotWrite); done = float(jlimit(0.0, 1.0, double(fed) / double(len))); if (at >= len + tail || at - loud > calm) break;      // laenger still als jedes Echo
     }
     if (! w.truncate(jmin(w.frames(), loud + (loud > len ? int64(sr * 0.1) : 0)))) return drop(CannotWrite); factor = double(w.frames()) / sr / jmax(1e-6, (Time::getMillisecondCounterHiRes() - t0) / 1000); w.close();
-    for (int k = 1; k < 9999; ++k) { const auto to = k == 1 ? out : out.getSiblingFile(out.getFileNameWithoutExtension() + " (" + String(k) + ").wav"); const int e = moveNew(part, to); if (e == 0) { out = to; done = 1; return Ok; } if (e != EEXIST) break; } part.deleteFile(); return CannotWrite;
+    for (int k = 1; k < 9999; ++k) { const auto to = k == 1 ? out : out.getSiblingFile(out.getFileNameWithoutExtension() + " (" + String(k) + ").wav"); const int e = platte::umbenennen(part, to); if (e == 0) { out = to; done = 1; return Ok; } if (e != EEXIST) break; } part.deleteFile(); return CannotWrite;
 }
 
 // ---- Steuerung
@@ -264,7 +246,7 @@ Studio::Outcome Studio::rename(const File& f, const String& name)
 {
     const auto n = File::createLegalFileName(name.trim()); if (n.isEmpty()) return Failed; const auto to = f.getSiblingFile(n + f.getFileExtension()); if (to.getFullPathName() == f.getFullPathName()) return Done; if (isBeingRecorded(f)) return InUse;
     const bool letters = to == f; if (! letters && (to.exists() || noteOf(to).exists())) return NameTaken; if (current == f) stopPlay();
-    const int e = letters ? (f.moveFileTo(to) ? 0 : EIO) : moveNew(f, to); if (e != 0) return e == EEXIST ? NameTaken : Failed; if (const auto s = noteOf(f); s.existsAsFile()) { if (letters) s.moveFileTo(noteOf(to)); else moveNew(s, noteOf(to)); } if (current == f) current = to; ++changes; return Done;
+    const int e = letters ? (f.moveFileTo(to) ? 0 : EIO) : platte::umbenennen(f, to); if (e != 0) return e == EEXIST ? NameTaken : Failed; if (const auto s = noteOf(f); s.existsAsFile()) { if (letters) s.moveFileTo(noteOf(to)); else platte::umbenennen(s, noteOf(to)); } if (current == f) current = to; ++changes; return Done;
 }
 Studio::Outcome Studio::remove(const File& f)
 {

@@ -6,7 +6,15 @@ namespace ui
 {
 static bool web(const String& u) { return u.startsWithIgnoreCase("https://") || u.startsWithIgnoreCase("http://"); }
 
-T3kWeb::T3kWeb(t3k::Service& s) : WebBrowserComponent(Options {}.withKeepPageLoadedWhenBrowserIsHidden()), service(s) { outside = [](const String& u) { URL::createWithoutParsing(u).launchInDefaultBrowser(); }; }
+WebBrowserComponent::Options T3kWeb::setup()
+{
+    auto o = Options {}.withKeepPageLoadedWhenBrowserIsHidden();
+   #if JUCE_WINDOWS      // ohne eigenen Ordner legt WebView2 seine Daten neben das Programm, und dort darf es nicht schreiben
+    o = o.withBackend(Options::Backend::webview2).withWinWebView2Options(Options::WinWebView2 {}.withUserDataFolder(File::getSpecialLocation(File::windowsLocalAppData).getChildFile("Glutkern/WebView")).withStatusBarDisabled());
+   #endif
+    return o;
+}
+T3kWeb::T3kWeb(t3k::Service& s) : WebBrowserComponent(setup()), service(s) { outside = [](const String& u) { URL::createWithoutParsing(u).launchInDefaultBrowser(); }; }
 void T3kWeb::start(const String& address)
 {
    #if JUCE_MAC

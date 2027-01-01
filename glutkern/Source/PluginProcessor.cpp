@@ -63,8 +63,19 @@ File library::import(const File& s, const File& dir)
 }
 File library::resolve(const String& path, const File& dir)
 {
-    if (path.isEmpty()) return {}; if (! File::isAbsolutePath(path)) return dir.getChildFile(path);
-    File f(path); if (f.existsAsFile()) return f; auto found = dir.findChildFiles(File::findFiles, true, f.getFileName()); return found.isEmpty() ? f : found[0];
+    const bool mac = path.startsWithChar('/'), win = path.length() > 2 && path[1] == ':';      // ein Preset vom anderen System: den Ordner gibt es hier nicht, die Datei vielleicht schon
+    if (path.isEmpty()) return {}; if (! File::isAbsolutePath(path) && ! mac && ! win) return dir.getChildFile(path);
+    const auto f = File::isAbsolutePath(path) ? File(path) : named(path); if (f.existsAsFile()) return f; auto found = dir.findChildFiles(File::findFiles, true, f.getFileName()); return found.isEmpty() ? f : found[0];
+}
+String library::inPresets(const File& f) { return f.getRelativePathFrom(presets()).replaceCharacter(File::getSeparatorChar(), '/'); }
+File library::named(const String& path)
+{
+    const bool win = path.length() > 2 && path[1] == ':'; auto p = win || path.startsWithChar('/') ? path : "/" + path;
+   #if JUCE_WINDOWS
+    return File::createFileWithoutCheckingPath(p.replaceCharacter('/', '\\'));
+   #else
+    return File::createFileWithoutCheckingPath(win ? "/" + p.replaceCharacter('\\', '/') : p);
+   #endif
 }
 Array<File> library::audioFiles(const File& dir, const String& pat) { auto f = dir.findChildFiles(File::findFiles, true, pat); std::sort(f.begin(), f.end(), [](const File& a, const File& b) { return a.getFileName().compareNatural(b.getFileName()) < 0; }); return f; }
 String library::prettyName(const File& f) { return f.getFileNameWithoutExtension().replaceCharacter('_', ' ').replace("  ", " ").trim(); }
@@ -513,7 +524,7 @@ void GlutkernProcessor::assign(int t, int kind, int num, int mode, bool own)
 }
 int GlutkernProcessor::groupForSlot(int s) const { const int ty = current.slot[s].type; if (ty < 0) return 0; int nth = 0; for (auto& l : current.lane) for (int x : l) { if (x == s) return midi::groupTarget(info(ty).cat, jmin(15, nth)); if (info(current.slot[x].type).cat == info(ty).cat) ++nth; } return 0; }
 int GlutkernProcessor::switchTarget(int s) const { const int a = targetForValue(onOf(s)), g = groupForSlot(s); return mapOf(a) == nullptr && mapOf(g) != nullptr ? g : a; }
-void GlutkernProcessor::presetMoved(const File& from, const File& to) { history::moved(from, to); if (other.t.isValid() && other.t["datei"].toString() == from.getFullPathName()) { other.t.setProperty("datei", to.getFullPathName(), nullptr); other.t.setProperty("name", to.getFileNameWithoutExtension(), nullptr); } const auto a = from.getRelativePathFrom(library::presets()), b = to.getRelativePathFrom(library::presets()); auto l = mapping; bool any = false; for (auto& m : l) { if (m.preset == a) { m.preset = b; any = true; } if (m.only == a) { m.only = b; any = true; } } if (any) setMaps(l); Setlists::presetMoved(a, b); Songs::presetMoved(a, b); songs.reread(); sets.refresh(); }
+void GlutkernProcessor::presetMoved(const File& from, const File& to) { history::moved(from, to); if (other.t.isValid() && other.t["datei"].toString() == from.getFullPathName()) { other.t.setProperty("datei", to.getFullPathName(), nullptr); other.t.setProperty("name", to.getFileNameWithoutExtension(), nullptr); } const auto a = library::inPresets(from), b = library::inPresets(to); auto l = mapping; bool any = false; for (auto& m : l) { if (m.preset == a) { m.preset = b; any = true; } if (m.only == a) { m.only = b; any = true; } } if (any) setMaps(l); Setlists::presetMoved(a, b); Songs::presetMoved(a, b); songs.reread(); sets.refresh(); }
 String GlutkernProcessor::mapText(int t) const { if (auto* m = mapOf(t)) return (m->kind == midi::CC ? "CC " : m->kind == midi::PC ? "PC " : "Note ") + String(m->num); return {}; }
 void GlutkernProcessor::clearTarget(int t) { auto l = mapping; const auto* cur = mapOf(t); const int uid = cur ? cur->uid : 0; std::erase_if(l, [uid](auto& m) { return m.uid == uid; }); setMaps(l); }
 void GlutkernProcessor::setMaps(std::vector<midi::Map> l) { if ((int) l.size() > midi::Table::Max) l.resize(midi::Table::Max); for (auto& m : l) if (m.uid == 0) m.uid = nextUid++; mapping = std::move(l); publish(); saveMidi(); }
@@ -666,8 +677,8 @@ void GlutkernProcessor::libraryRestored(bool midiToo, bool settingsToo, bool pra
 void GlutkernProcessor::newPreset() { stopHearing(); home = -1; stash.clear(); remember(); presetFile = File(); presetName = {}; notes = 0; auto p = Patch::standard(); const auto fs = library::audioFiles(library::models(), "*.nam"); if (! fs.isEmpty()) for (auto& s : p.chain.slot) if (s.type == TNam) s.file = fs[0].getFullPathName(); dropBoost = true; apply(p, false); dirty = true; }
 void GlutkernProcessor::stepPreset(int d) { const auto fs = bankFiles(bank); if (fs.isEmpty()) return; const int i = fs.indexOf(presetFile); loadPreset(fs[i < 0 ? (d > 0 ? 0 : fs.size() - 1) : (i + d + fs.size()) % fs.size()]); }
 void GlutkernProcessor::stepBank(int d) { const auto b = banks(); if (b.isEmpty()) return; const int i = jmax(0, b.indexOf(bank)); for (int k = 1; k <= b.size(); ++k) { const auto fs = bankFiles(b[(i + d * k + b.size() * k) % b.size()]); if (! fs.isEmpty()) { loadPreset(fs[0]); return; } } }
-bool GlutkernProcessor::isFavourite(const File& f) const { return favs.contains(f.getRelativePathFrom(library::presets())); }
-void GlutkernProcessor::setFavourite(const File& f, bool on) { const auto r = f.getRelativePathFrom(library::presets()); if (on) favs.addIfNotAlreadyThere(r); else favs.removeString(r); library::root().createDirectory(); library::root().getChildFile("favoriten.txt").replaceWithText(favs.joinIntoString("\n")); }
+bool GlutkernProcessor::isFavourite(const File& f) const { return favs.contains(library::inPresets(f)); }
+void GlutkernProcessor::setFavourite(const File& f, bool on) { const auto r = library::inPresets(f); if (on) favs.addIfNotAlreadyThere(r); else favs.removeString(r); library::root().createDirectory(); library::root().getChildFile("favoriten.txt").replaceWithText(favs.joinIntoString("\n")); }
 Array<File> GlutkernProcessor::favourites() const { Array<File> r; for (auto& x : favs) { const auto f = library::presets().getChildFile(x); if (f.existsAsFile()) r.add(f); } return r; }
 void GlutkernProcessor::stepFavourite(int d) { const auto fs = favourites(); if (fs.isEmpty()) return; const int i = fs.indexOf(presetFile); loadPreset(fs[i < 0 ? (d > 0 ? 0 : fs.size() - 1) : (i + d + fs.size()) % fs.size()]); }
 
@@ -681,7 +692,7 @@ GlutkernProcessor::ImportResult GlutkernProcessor::importBias(const std::functio
 }
 int GlutkernProcessor::importBiasMidi()
 {
-    const auto j = JSON::parse(bias::root().getChildFile("midi.json")); std::map<String, String> where; for (auto& i : bias::scan()) where[i.uuid] = bias::target(i).getRelativePathFrom(library::presets()); auto l = mapping; int n = 0;
+    const auto j = JSON::parse(bias::root().getChildFile("midi.json")); std::map<String, String> where; for (auto& i : bias::scan()) where[i.uuid] = library::inPresets(bias::target(i)); auto l = mapping; int n = 0;
     const std::pair<const char*, int> known[] { { "preset.preset-", action::PresetPrev }, { "preset.preset+", action::PresetNext }, { "utility.tap_bpm", action::Tap }, { "utility.tuner", action::Tuner }, { "master.mute", action::Mute }, { "bank.bank-", action::BankPrev }, { "bank.bank+", action::BankNext }, { "preset.bank-", action::BankPrev }, { "preset.bank+", action::BankNext } };
     if (auto* cs = j["channels"].getArray()) for (int c = 0; c < cs->size(); ++c) for (int kind : { (int) midi::CC, (int) midi::PC }) if (auto* o = (*cs)[c][kind == midi::CC ? "control_number" : "program_change"].getDynamicObject()) for (auto& e : o->getProperties()) if (auto* v = e.value.getArray()) for (auto& x : *v)
     {

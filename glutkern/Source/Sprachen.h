@@ -781,8 +781,17 @@ inline const char* const table[][Num] {
     { "Die Bewegung kommt zur Stellung des Reglers dazu. Pedale, Szenen und Morph steuern ihn weiter wie gewohnt.", "The movement is added to the knob's position. Pedals, scenes and morph keep controlling it as usual.", "Le mouvement s'ajoute à la position du réglage. Pédales, scènes et morph le commandent toujours comme d'habitude.", "El movimiento se suma a la posición del control. Pedales, escenas y morph lo siguen manejando como siempre.", "Il movimento si aggiunge alla posizione del controllo. Pedali, scene e morph lo comandano come sempre.", "O movimento se soma à posição do controle. Pedais, cenas e morph continuam a comandá-lo como sempre.", "De beweging komt boven op de stand van de regelaar. Pedalen, scènes en morph blijven hem gewoon aansturen." },
     { "Noch bewegt sich nichts. Füge einen Regler hinzu oder klicke ihn unter der Kette mit rechts an.", "Nothing moves yet. Add a knob or right-click one below the chain.", "Rien ne bouge encore. Ajoute un réglage ou fais un clic droit dessus sous la chaîne.", "Aún no se mueve nada. Añade un control o haz clic derecho en uno debajo de la cadena.", "Ancora nulla si muove. Aggiungi un controllo o fai clic destro su uno sotto la catena.", "Nada se move ainda. Adicione um controle ou clique com o botão direito em um abaixo da cadeia.", "Er beweegt nog niets. Voeg een regelaar toe of klik er onder de keten met rechts op." },
 };
+#if JUCE_WINDOWS
+inline const char* const windows[][Num + 1]
+{
+#include "SprachenWindows.inc"
+};
+#endif
 inline const char* find(const std::string& k, int l)
 {
+   #if JUCE_WINDOWS
+    for (auto& w : windows) if (k == w[0]) return w[l + 1]; if (l == 0) return nullptr;
+   #endif
     static const auto idx = [] { std::unordered_map<std::string, int> m; for (int i = 0; i < (int) std::size(table); ++i) m.emplace(table[i][0], i); return m; }(); const auto it = idx.find(k); return it == idx.end() ? nullptr : table[it->second][l];
 }
 }
@@ -794,7 +803,11 @@ inline juce::String key(const juce::String& s) { const auto w = s.upToLastOccurr
 // Leerzeichen am Rand bleiben erhalten; "Szene 3" wird als "Szene" + " 3" nachgeschlagen, Unbekanntes bleibt wie es ist.
 inline juce::String T(const juce::String& s)
 {
-    const int l = lang::current; if (l == 0 || s.isEmpty()) return s; const auto t = s.trim(); if (t.isEmpty()) return s; const auto a = s.substring(0, s.length() - s.trimStart().length()), b = s.substring(s.trimEnd().length());
+    const int l = lang::current; if (s.isEmpty()) return s;
+   #if ! JUCE_WINDOWS
+    if (l == 0) return s;
+   #endif
+    const auto t = s.trim(); if (t.isEmpty()) return s; const auto a = s.substring(0, s.length() - s.trimStart().length()), b = s.substring(s.trimEnd().length());
     if (auto* r = lang::find(t.toStdString(), l)) return a + juce::String(juce::CharPointer_UTF8(r)) + b;
     const auto w = t.upToLastOccurrenceOf(" ", false, false), n = t.fromLastOccurrenceOf(" ", false, false); if (n.isNotEmpty() && n.containsOnly("0123456789") && w.isNotEmpty()) if (auto* r = lang::find(w.toStdString(), l)) return a + juce::String(juce::CharPointer_UTF8(r)) + " " + n + b;
     return s;

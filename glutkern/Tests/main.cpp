@@ -2,6 +2,8 @@
 // Automatische Pruefung ohne Audiogeraet. Aufruf: GlutkernTests core|kette|midi|morph|bias|umbau|drums|bench <Modellordner> [Cab.wav]
 // Werkzeuge: icon x Ziel.png | shot <Modelle> <Zielordner> | import x (uebernimmt BIAS X in die echte Bibliothek)
 #include "../Source/PluginEditor.h"
+#include "../Source/Platte.h"
+#include "windows.h"
 #include <iostream>
 using namespace juce;
 using namespace gk;

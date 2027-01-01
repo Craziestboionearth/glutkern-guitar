@@ -1,6 +1,6 @@
 #include "PluginProcessor.h"
 #include "Verlauf.h"
-#include <sys/stat.h>
+#include "Platte.h"
 #include <mutex>
 #include <set>
 using namespace juce;
@@ -60,7 +60,7 @@ std::vector<File> spare(const std::vector<File>& all, Time now)
 }
 bool sameDisk(const File& dir)
 {
-    const auto n = dir.getFullPathName(); for (auto* w : { "/Mobile Documents/", "/CloudStorage/", "/Dropbox", "/OneDrive", "/Google Drive" }) if (n.contains(w)) return false; struct stat a {}, b {}; return stat(n.toRawUTF8(), &a) == 0 && stat(library::root().getFullPathName().toRawUTF8(), &b) == 0 && a.st_dev == b.st_dev;
+    const auto n = dir.getFullPathName().replaceCharacter(File::getSeparatorChar(), '/'); for (auto* w : { "/Mobile Documents/", "/CloudStorage/", "/Dropbox", "/OneDrive", "/Google Drive" }) if (n.contains(w)) return false; return platte::selbesLaufwerk(dir, library::root());
 }
 
 bool write(const File& dir, const Files& files, int kind, Time t, File& made, String& problem)
@@ -104,7 +104,7 @@ static std::map<String, File> lost(const Files& files, const File& dir)
     {
         const auto p = std::make_unique<Patch>(Patch::fromTree(t)); for (auto& q : p->chain.slot) for (auto& f : { q.file, q.file2 })
         {
-            if (q.type < 0 || q.type == TMatch || f.isEmpty() || ! seen.insert(f).second || library::resolve(f, library::folderOf(q.type)).existsAsFile()) continue; const auto src = dir.getChildFile(mirrorName).getChildFile(library::folderOf(q.type).getFileName()); const auto name = f.fromLastOccurrenceOf("/", false, false);
+            if (q.type < 0 || q.type == TMatch || f.isEmpty() || ! seen.insert(f).second || library::resolve(f, library::folderOf(q.type)).existsAsFile()) continue; const auto src = dir.getChildFile(mirrorName).getChildFile(library::folderOf(q.type).getFileName()); const auto name = library::named(f).getFileName();
             if (! listed) { listed = true; for (auto& m : dir.getChildFile(mirrorName).findChildFiles(File::findFiles, true)) have.emplace(m.getFileName(), m); } if (const auto it = have.find(name); it != have.end() && it->second.isAChildOf(src)) r[it->second.getFullPathName()] = library::folderOf(q.type).getChildFile(it->second.getRelativePathFrom(src));
         }
     }

@@ -66,13 +66,13 @@ int Setlists::add(Step s, int before)
 }
 bool Setlists::addPreset(const File& f)
 {
-    if (! f.isAChildOf(library::presets())) return false; Step s; s.preset = f.getRelativePathFrom(library::presets()); const auto& k = info(s.preset); if (! k.there) return false; s.scene = k.scene; return add(s) >= 0;
+    if (! f.isAChildOf(library::presets())) return false; Step s; s.preset = library::inPresets(f); const auto& k = info(s.preset); if (! k.there) return false; s.scene = k.scene; return add(s) >= 0;
 }
 bool Setlists::addSong(const String& n) { Step s; s.song = n; std::vector<Step> l { s }; resolve(l); return ! l[0].lost && add(l[0]) >= 0; }
 bool Setlists::addCurrent()
 {
     if (p.presetFile == File() || ! p.presetFile.isAChildOf(library::presets()) || ! p.presetFile.existsAsFile()) return false;
-    Step s; s.preset = p.presetFile.getRelativePathFrom(library::presets()); s.scene = p.scene(); s.part = ! list.empty() && list.back().preset == s.preset && list.back().scene != s.scene; return add(s) >= 0;       // naechste Szene desselben Presets: gleicher Song
+    Step s; s.preset = library::inPresets(p.presetFile); s.scene = p.scene(); s.part = ! list.empty() && list.back().preset == s.preset && list.back().scene != s.scene; return add(s) >= 0;       // naechste Szene desselben Presets: gleicher Song
 }
 void Setlists::expandScenes(int i)
 {
@@ -98,7 +98,7 @@ void Setlists::change(int i, const Step& to)      // Szene, Tempo und Sound geho
 }
 bool Setlists::useCurrent(int i)
 {
-    if (! isPositiveAndBelow(i, size()) || p.presetFile == File() || ! p.presetFile.isAChildOf(library::presets())) return false; auto s = list[(size_t) i]; s.preset = p.presetFile.getRelativePathFrom(library::presets()); s.scene = p.scene(); change(i, s); return true;
+    if (! isPositiveAndBelow(i, size()) || p.presetFile == File() || ! p.presetFile.isAChildOf(library::presets())) return false; auto s = list[(size_t) i]; s.preset = library::inPresets(p.presetFile); s.scene = p.scene(); change(i, s); return true;
 }
 
 // ---- Spielen
@@ -131,9 +131,9 @@ const Setlists::Info& Setlists::info(const String& rel) const
     auto& k = cache[rel]; const auto f = presetFile(rel); const auto t = f.existsAsFile() ? f.getLastModificationTime().toMilliseconds() : 0; if (k.stamp == t) return k; k = {}; k.stamp = t; const auto x = t != 0 ? parseXML(f) : nullptr; if (! x) return k; const auto v = ValueTree::fromXml(*x); if (! v.hasType("Glutkern")) return k;
     const auto q = Patch::fromTree(v); k.there = true; k.scene = q.scene; k.bpm = q.bpm; for (int i = 0; i < NumScenes; ++i) { if (q.valid[i]) k.scenes |= 1u << i; k.names[i] = q.sceneName[i]; } return k;
 }
-String Setlists::trouble(int i) const { if (! isPositiveAndBelow(i, size())) return {}; const auto& s = list[(size_t) i]; const auto& k = info(s.preset); return s.lost ? T("Song fehlt:") + " " + s.song : ! k.there ? T("Preset fehlt:") + " " + File::createFileWithoutCheckingPath("/" + s.preset).getFileNameWithoutExtension() : ! (k.scenes >> s.scene & 1) ? T("Diese Szene gibt es im Preset nicht mehr") : String(); }
+String Setlists::trouble(int i) const { if (! isPositiveAndBelow(i, size())) return {}; const auto& s = list[(size_t) i]; const auto& k = info(s.preset); return s.lost ? T("Song fehlt:") + " " + s.song : ! k.there ? T("Preset fehlt:") + " " + library::named(s.preset).getFileNameWithoutExtension() : ! (k.scenes >> s.scene & 1) ? T("Diese Szene gibt es im Preset nicht mehr") : String(); }
 String Setlists::sceneName(const Step& s) const { const auto& n = info(s.preset).names[s.scene]; return n.isEmpty() ? T("Szene ") + String(s.scene + 1) : n; }
-String Setlists::label(int i) const { if (! isPositiveAndBelow(i, size())) return {}; const auto& s = list[(size_t) i]; return s.title.isNotEmpty() ? s.title : s.song.isNotEmpty() && ! (s.own && s.part) ? s.song : s.part ? sceneName(s) : File::createFileWithoutCheckingPath("/" + s.preset).getFileNameWithoutExtension(); }
+String Setlists::label(int i) const { if (! isPositiveAndBelow(i, size())) return {}; const auto& s = list[(size_t) i]; return s.title.isNotEmpty() ? s.title : s.song.isNotEmpty() && ! (s.own && s.part) ? s.song : s.part ? sceneName(s) : library::named(s.preset).getFileNameWithoutExtension(); }
 int Setlists::songStart(int i) const { while (i > 0 && list[(size_t) i].part) --i; return i; }
 int Setlists::songFrom(int i) const { for (; isPositiveAndBelow(i, size()); --i) { if (list[(size_t) i].song.isNotEmpty()) return i; if (! list[(size_t) i].part) break; } return -1; }      // Schritt, dessen Song hier gilt
 String Setlists::songOf(int i) const { const int k = songFrom(i); return k >= 0 ? list[(size_t) k].song : String(); }

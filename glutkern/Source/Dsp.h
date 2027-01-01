@@ -204,11 +204,19 @@ struct Amp
     std::unique_ptr<nam::DSP> model;
     std::unique_ptr<::dsp::ResamplingContainer<float, 1, 12>> rs;
     std::vector<float> tmp; float norm = 1; bool hasEco = false;
+    static std::filesystem::path pathOf(const juce::File& f)
+    {
+       #if JUCE_WINDOWS
+        return std::filesystem::path(f.getFullPathName().toWideCharPointer());      // sonst scheitern Umlaute im Dateinamen
+       #else
+        return std::filesystem::path(f.getFullPathName().toStdString());
+       #endif
+    }
     static std::unique_ptr<Amp> load(const juce::File& f, double sr, int block, bool eco)
     {
         auto a = std::make_unique<Amp>();
         nam::DspLoadOptions o; o.prewarm = false;
-        a->model = nam::get_dsp(std::filesystem::path(f.getFullPathName().toStdString()), o);
+        a->model = nam::get_dsp(pathOf(f), o);
         if (a->model->NumInputChannels() != 1 || a->model->NumOutputChannels() != 1)
             throw std::runtime_error("Nur Mono-Modelle werden unterstuetzt");
         a->model->SetPrewarmOnReset(true);

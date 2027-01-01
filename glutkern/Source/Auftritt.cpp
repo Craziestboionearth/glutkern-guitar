@@ -93,7 +93,7 @@ Line judgeDeck(const Device& d, Pressed got)
 String meaning(const GlutkernProcessor& p, int kind, int num, int chan)
 {
     const auto own = p.ownKey(); const auto maps = p.maps(); const auto hits = [&](const midi::Map& m) { return m.kind == kind && m.num == num && (m.chan == 0 || m.chan == chan) && m.target != 0; }; bool mine = false; for (auto& m : maps) mine = mine || (hits(m) && m.only.isNotEmpty() && m.only == own);      // wie publish(): was nur fuer dieses Preset gilt, geht vor
-    StringArray r; for (auto& m : maps) if (hits(m) && (mine ? m.only == own && m.only.isNotEmpty() : m.only.isEmpty())) r.addIfNotAlreadyThere(p.targetName(m.target) + (m.target == action::PresetGoto && m.preset.isNotEmpty() ? ": " + File::createFileWithoutCheckingPath("/" + m.preset).getFileNameWithoutExtension() : String()));
+    StringArray r; for (auto& m : maps) if (hits(m) && (mine ? m.only == own && m.only.isNotEmpty() : m.only.isEmpty())) r.addIfNotAlreadyThere(p.targetName(m.target) + (m.target == action::PresetGoto && m.preset.isNotEmpty() ? ": " + library::named(m.preset).getFileNameWithoutExtension() : String()));
     if (r.isEmpty() && kind == midi::PC && p.pcDirect) return fill(T("Preset %1 der Bank"), { String(num + 1) }); return r.joinIntoString(", ");
 }
 
@@ -121,7 +121,7 @@ Scan scan(GlutkernProcessor& p, const String& name, const std::function<bool()>&
     Reader files(p.getSampleRate(), p.globalNow(GQuality) > 0.5f); std::map<String, Sound> sounds; std::vector<Loud> loud; int bad = 0, hints = 0; s.grade = Good;
     for (int i = 0; i < (int) steps.size(); ++i)
     {
-        if (stop()) return r; const auto& e = steps[(size_t) i]; const auto preset = File::createFileWithoutCheckingPath("/" + e.preset).getFileNameWithoutExtension(), title = e.title.isNotEmpty() ? e.title : e.song.isNotEmpty() ? e.song : preset;
+        if (stop()) return r; const auto& e = steps[(size_t) i]; const auto preset = library::named(e.preset).getFileNameWithoutExtension(), title = e.title.isNotEmpty() ? e.title : e.song.isNotEmpty() ? e.song : preset;
         const auto tell = [&](Grade g, const String& what) { s.grade = jmax(s.grade, g); ++(g == Bad ? bad : hints); s.more.add(fill(T("Schritt %1"), { String(i + 1) }) + (title.isNotEmpty() ? " " + quoted(title) : String()) + ": " + what); };
         std::vector<Cue> cues; if (e.lost) tell(Bad, T(Songs::fileOf(e.song).existsAsFile() ? "Song nicht lesbar:" : "Song fehlt:") + " " + e.song); else if (e.song.isNotEmpty()) { Songs::Song q; if (! Songs::read(Songs::fileOf(e.song), q)) tell(Bad, T("Song nicht lesbar:") + " " + e.song); else if (q.track != File()) { if (q.autoCue && ! (e.own && e.part)) cues = q.cues; if (const auto w = files.track(q.track); w.isNotEmpty()) tell(Bad, w); } }
         auto& k = sounds[e.preset]; if (! k.patch) { k.patch = std::make_unique<Patch>(); const auto pf = library::presets().getChildFile(e.preset); k.there = e.preset.isNotEmpty() && pf.existsAsFile(); if (const auto x = k.there ? parseXML(pf) : nullptr) if (const auto t = ValueTree::fromXml(*x); t.hasType("Glutkern")) { *k.patch = Patch::fromTree(t); k.valid = true; } }
