@@ -322,7 +322,8 @@ void Dial::paint(Graphics& g)
     if (! par) return; const float v = shown = par->getValue(); moved = wander(); auto r = getLocalBounds().toFloat(); const bool over = isMouseOver() || dragging, learning = p.learningTarget() == target && target != 0; const auto ch = choices(); const auto nameCol = learning ? glow : soft; const String label = learning ? T("MIDI …") : name;
     if (bar)
     {
-        auto top = r.removeFromTop(15); put(g, label, top, 12, 1, nameCol); if (ch.isEmpty()) put(g, valueText(), top, 12, 1, over ? paper : soft, Justification::centredRight); r = r.reduced(0, 2);
+        auto top = r.removeFromTop(15); const auto wide = [](const String& q) { return GlyphArrangement::getStringWidth(text(12, 1), q); }; const float room = top.getWidth() - (ch.isEmpty() ? wide(valueText()) + 4 : 0), need = wide(label);      // die Schrift unter Windows laeuft breiter
+        put(g, label, top, need > room ? jmax(9.0f, 12 * room / need) : 12, 1, nameCol); if (ch.isEmpty()) put(g, valueText(), top, 12, 1, over ? paper : soft, Justification::centredRight); r = r.reduced(0, 2);
         if (! ch.isEmpty()) { recess(g, r.withTrimmedBottom(1), 3); put(g, ch[roundToInt(v * float(ch.size() - 1))], r.reduced(8, 0), 13, 1, paper); return; }
         const auto t = r.withSizeKeepingCentre(r.getWidth(), 4); recess(g, t, 2); const bool two = par->getNormalisableRange().start < 0 && par->getNormalisableRange().end > 0; const auto X = [&](float n) { return t.getX() + 5 + (t.getWidth() - 10) * n; }; const float n0 = two ? X(par->convertTo0to1(0)) : 0, z = centred(par->getNormalisableRange().start, par->getNormalisableRange().end) ? n0 : t.getX() + 2, x = X(v); if (two) { g.setColour(soft.withAlpha(0.7f)); g.fillRect(n0 - 0.5f, t.getY() - 5, 1.0f, 3.0f); }
         if (std::abs(x - z) > 5) { Path q; q.startNewSubPath(z, t.getCentreY()); q.lineTo(x, t.getCentreY()); strand(g, q, 1.8f, 0.9f); }

@@ -5,6 +5,11 @@
 #include "../Source/HandyView.h"
 namespace gigtest
 {
+#if JUCE_MAC
+constexpr const char* MikrofonName = "Mikrofon des Macs";
+#else
+constexpr const char* MikrofonName = "Mikrofon des Computers";
+#endif
 using namespace auftritt; using Line = auftritt::Line;
 static bool has(const Line& l, const char* w) { return (l.text + "\n" + l.more.joinIntoString("\n")).contains(U8(w)); }
 static String all(const Line& l) { return String(int(l.grade)) + " " + l.text + " | " + l.more.joinIntoString(" | "); }
@@ -16,7 +21,7 @@ static void devices()
 {
     auto d = rig(); auto l = judgeInterface(d, 0); check(l.grade == Good && has(l, "AIR 192 4, 44.1 kHz, Puffer 64, Latenz etwa 8.2 ms. Eingänge: 2, Ausgänge: 2."), "Interface in Ordnung", all(l));
     d.dropouts = 3; l = judgeInterface(d, 0); check(l.grade == Good && has(l, "3. Während"), "Alte Aussetzer werden nur genannt", all(l)); l = judgeInterface(d, 2); check(l.grade == Hint && has(l, "Prüfung: 2"), "Neue Aussetzer sind ein Hinweis", all(l)); d = rig(); d.ms = 31; check(judgeInterface(d, 0).grade == Hint, "Hohe Latenz ist ein Hinweis");
-    d = rig(); d.in = "MacBook Pro-Mikrofon"; d.builtIn = true; l = judgeInterface(d, 0); check(l.grade == Hint && has(l, "Mikrofon des Macs"), "Eingebautes Mikrofon ist ein Hinweis", all(l)); d = rig(); d.builtOut = true; check(judgeInterface(d, 0).grade == Hint, "Eingebauter Ausgang ist ein Hinweis");
+    d = rig(); d.in = "MacBook Pro-Mikrofon"; d.builtIn = true; l = judgeInterface(d, 0); check(l.grade == Hint && has(l, MikrofonName), "Eingebautes Mikrofon ist ein Hinweis", all(l)); d = rig(); d.builtOut = true; check(judgeInterface(d, 0).grade == Hint, "Eingebauter Ausgang ist ein Hinweis");
     for (int k = 0; k < 5; ++k) { d = rig(); if (k == 0) d.open = false; if (k == 1) d.ins = 0; if (k == 2) d.outs = 0; if (k == 3) d.muted = true; if (k == 4) d.running = false; l = judgeInterface(d, 0); check(l.grade == Bad, "Interface-Problem " + String(k + 1), all(l)); }
     Device plug; plug.rate = 48000; plug.buffer = 256; plug.running = true; l = judgeInterface(plug, 0); check(l.grade == Open && has(l, "DAW") && has(l, "48 kHz, Puffer 256"), "Im Plugin: nicht pruefbar, mit den Werten der DAW", all(l)); plug.running = false; check(judgeInterface(plug, 0).grade == Hint, "Im Plugin ohne Audio: Hinweis");
     // Fussschalter
