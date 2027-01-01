@@ -36,10 +36,22 @@ jobs:
           submodules: recursive
       - run: ./build.ps1 Glutkern_Standalone Glutkern_VST3 GlutkernTests HostCheck
       - run: ./test.ps1
+      - if: success() || failure()
+        run: ./package.ps1
+      - if: success() || failure()
+        run: ./windows/check.ps1
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-package
+          path: dist
+          if-no-files-found: ignore
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: windows-test-logs
-          path: .test/log
+          path: |
+            .test/log
+            .test/pictures
           include-hidden-files: true
           if-no-files-found: ignore

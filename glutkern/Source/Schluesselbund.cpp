@@ -1,7 +1,9 @@
 // Ablage der TONE3000-Anmeldung: auf dem Mac im Schluesselbund, unter Windows als Datei, die nur dieses Benutzerkonto entschluesseln kann (DPAPI). Eigene Datei, weil sich die Systemnamen mit JUCE beissen.
 #include "Tone3000.h"
 #ifdef _WIN32
- #define WIN32_LEAN_AND_MEAN
+ #ifndef WIN32_LEAN_AND_MEAN
+  #define WIN32_LEAN_AND_MEAN
+ #endif
  #ifndef NOMINMAX
   #define NOMINMAX
  #endif

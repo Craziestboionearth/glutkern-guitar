@@ -1,6 +1,10 @@
 // Klangbausteine von Glutkern. Alles hier ist echtzeitsicher (keine Allokation in process()).
 #pragma once
 #include <juce_dsp/juce_dsp.h>
+#ifdef _WIN32      // NAM holt windows.h herein. Ohne diese Teile und Makros, sonst heissen Rectangle, near und andere dort etwas anderes
+ #define NOGDI
+ #define NOUSER
+#endif
 #include "NAM/get_dsp.h"
 #include "NAM/slimmable.h"
 // Der Resampler stammt aus dem iPlug-Umfeld und erwartet diese beiden Konstanten.
@@ -9,6 +13,14 @@ namespace iplug { static constexpr double PI = 3.14159265358979323846; }
  #define DEFAULT_BLOCK_SIZE 1024
 #endif
 #include "dsp/ResamplingContainer/ResamplingContainer.h"
+#ifdef _WIN32
+ #undef near
+ #undef far
+ #undef small
+ #undef DELETE
+ #undef Yield
+ #undef ERROR
+#endif
 
 namespace gk
 {

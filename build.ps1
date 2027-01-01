@@ -26,5 +26,6 @@ if (-not (Test-Path "$web/build/native/include/WebView2.h")) {
   Expand-Archive $zip $web -Force; Remove-Item $zip
 }
 Run cmake -S glutkern -B glutkern/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang-cl -DCMAKE_CXX_COMPILER=clang-cl -DCMAKE_LINKER_TYPE=LLD "-DJUCE_WEBVIEW2_PACKAGE_LOCATION=$packages"
-Run cmake --build glutkern/build --parallel --target @Targets
+$more = if ($env:CI) { '--', '-k', '0' } else { @() }      # the build machine shows all errors at once
+Run cmake --build glutkern/build --parallel --target @Targets @more
 Write-Host 'Done: glutkern/build/Glutkern_artefacts/Release'

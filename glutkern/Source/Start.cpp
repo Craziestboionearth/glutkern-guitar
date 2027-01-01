@@ -1,5 +1,7 @@
 // Nur App unter Windows: fehlen dem Prozessor AVX2 und FMA, sagt Glutkern das, statt wortlos abzustuerzen. Laeuft vor allem anderen und ist selbst ohne AVX2 uebersetzt.
-#define WIN32_LEAN_AND_MEAN
+#ifndef WIN32_LEAN_AND_MEAN
+ #define WIN32_LEAN_AND_MEAN
+#endif
 #include <windows.h>
 #include <intrin.h>
 #pragma comment(lib, "user32.lib")
