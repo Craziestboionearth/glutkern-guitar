@@ -38,24 +38,35 @@ static uint64_t takte() { ULONG64 c = 0; QueryThreadCycleTime(GetCurrentThread()
 // GetThreadTimes zaehlt nur in Schritten von 15 ms, fuer einzelne Bloecke zu grob. Die Takte laufen mit dem Zeitstempelzaehler, der hier einmal geeicht wird.
 static double proTakt() { LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a); const auto t = __rdtsc(); do QueryPerformanceCounter(&b); while (b.QuadPart - a.QuadPart < f.QuadPart / 20); return double(b.QuadPart - a.QuadPart) / double(f.QuadPart) / double(__rdtsc() - t); }
 double threadZeit() { static const double d = proTakt(); return double(takte()) * d; }
+// Haengt ein Thread beim Laden einer DLL, warten viele Windows-Funktionen mit ihm. Darum hier nur, was ohne diese Sperre auskommt, und die Namen sind vorher geladen.
 static void zeig(DWORD id)
 {
     const auto proc = GetCurrentProcess(); const auto h = OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, id); if (h == nullptr) return;
-    DWORD64 at[40] {}; int n = 0; if (SuspendThread(h) != (DWORD) -1)
-    {   // solange er steht, nichts belegen und nichts ausgeben: er koennte die Sperre dafuer halten
-        alignas(16) CONTEXT c {}; c.ContextFlags = CONTEXT_FULL; if (GetThreadContext(h, &c)) { STACKFRAME64 f {}; f.AddrPC.Offset = c.Rip; f.AddrFrame.Offset = c.Rbp; f.AddrStack.Offset = c.Rsp; f.AddrPC.Mode = f.AddrFrame.Mode = f.AddrStack.Mode = AddrModeFlat; while (n < 40 && StackWalk64(IMAGE_FILE_MACHINE_AMD64, proc, h, &f, &c, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr) && f.AddrPC.Offset != 0) at[n++] = f.AddrPC.Offset; }
+    DWORD64 at[50] {}; int n = 0; if (SuspendThread(h) != (DWORD) -1)
+    {   // solange er steht, nichts belegen und nichts ausgeben
+        alignas(16) CONTEXT c {}; c.ContextFlags = CONTEXT_FULL; if (GetThreadContext(h, &c)) while (n < 50 && c.Rip != 0)
+        {
+            at[n++] = c.Rip; DWORD64 base = 0; if (auto* f = RtlLookupFunctionEntry(c.Rip, &base, nullptr)) { void* data = nullptr; DWORD64 frame = 0; RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, c.Rip, f, &c, &data, &frame, nullptr); }
+            else { DWORD64 back = 0; SIZE_T got = 0; if (! ReadProcessMemory(proc, (void*) c.Rsp, &back, 8, &got) || got != 8) break; c.Rip = back; c.Rsp += 8; }
+        }
         ResumeThread(h);
     }
     CloseHandle(h); std::fprintf(stderr, "Thread %lu\n", id);
-    for (int i = 0; i < n; ++i) { alignas(SYMBOL_INFO) char raum[sizeof(SYMBOL_INFO) + 300] {}; auto* y = reinterpret_cast<SYMBOL_INFO*>(raum); y->SizeOfStruct = sizeof(SYMBOL_INFO); y->MaxNameLen = 299; DWORD64 d = 0; std::fprintf(stderr, "  %s\n", SymFromAddr(proc, at[i], &d, y) ? y->Name : "?"); }
+    for (int i = 0; i < n; ++i)
+    {
+        MEMORY_BASIC_INFORMATION m {}; char weg[MAX_PATH] {}; const char* datei = "?"; if (VirtualQuery((void*) at[i], &m, sizeof(m)) != 0 && K32GetMappedFileNameA(proc, (void*) at[i], weg, MAX_PATH) != 0) { datei = weg; for (auto* q = weg; *q; ++q) if (*q == '\\') datei = q + 1; }
+        alignas(SYMBOL_INFO) char raum[sizeof(SYMBOL_INFO) + 300] {}; auto* y = reinterpret_cast<SYMBOL_INFO*>(raum); y->SizeOfStruct = sizeof(SYMBOL_INFO); y->MaxNameLen = 299; DWORD64 d = 0;
+        std::fprintf(stderr, "  %s+%llx %s\n", datei, (unsigned long long) (at[i] - (DWORD64) m.AllocationBase), SymFromAddr(proc, at[i], &d, y) ? y->Name : ""); std::fflush(stderr);
+    }
 }
 void wache(int sekunden)
 {
+    SymInitialize(GetCurrentProcess(), nullptr, TRUE);
     std::thread([sekunden, start = GetCurrentThreadId()]
     {
-        Sleep((DWORD) sekunden * 1000); SymInitialize(GetCurrentProcess(), nullptr, TRUE); std::fprintf(stderr, "Haengt seit %d s\n", sekunden); zeig(start); const DWORD ich = GetCurrentThreadId(), proc = GetCurrentProcessId(); std::vector<DWORD> ids;
+        Sleep((DWORD) sekunden * 1000); std::fprintf(stderr, "Haengt seit %d s\n", sekunden); std::fflush(stderr); zeig(start); const DWORD ich = GetCurrentThreadId(), proc = GetCurrentProcessId(); std::vector<DWORD> ids;
         if (const auto s = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); s != INVALID_HANDLE_VALUE) { THREADENTRY32 t {}; t.dwSize = sizeof(t); for (auto ok = Thread32First(s, &t); ok; ok = Thread32Next(s, &t)) if (t.th32OwnerProcessID == proc && t.th32ThreadID != ich && t.th32ThreadID != start) ids.push_back(t.th32ThreadID); CloseHandle(s); }
-        for (auto id : ids) zeig(id); std::fflush(stderr); TerminateProcess(GetCurrentProcess(), 99);
+        for (auto id : ids) zeig(id); TerminateProcess(GetCurrentProcess(), 99);
     }).detach();
 }
 size_t belegt() { PROCESS_MEMORY_COUNTERS_EX m {}; m.cb = sizeof(m); K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*) &m, sizeof(m)); return m.PrivateUsage; }
