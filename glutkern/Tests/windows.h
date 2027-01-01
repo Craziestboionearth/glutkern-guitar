@@ -9,6 +9,7 @@ using pthread_t = void*; pthread_t pthread_self(); inline bool pthread_equal(pth
 namespace pruef
 {
 double prozessZeit(); double threadZeit();                  // Rechenzeit in Sekunden
+void wache(int sekunden);                                   // nur Windows: haengt das Programm so lange, steht in der Ausgabe, wo jeder Thread gerade ist
 size_t belegt();                                            // Speicher des Programms
 void sperre(const juce::File& ordner, bool zu);             // Ordner, in den niemand schreiben darf
 bool allesErlaubt();                                        // als root oder Administrator greift die Sperre nicht

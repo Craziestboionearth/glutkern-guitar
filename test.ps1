@@ -19,7 +19,7 @@ while ($queue.Count -or $running) {
     if ($late -and -not $r.Process.HasExited) { $r.Process.Kill(); $r.Process.WaitForExit(); $code = 'timeout' } else { $r.Process.WaitForExit(); $code = $r.Process.ExitCode }
     $lines = @(Get-Content "$log/$($r.Name).txt" -Encoding utf8); $ok = @($lines -match '^ok').Count; $bad = @($lines -match '^FEHLER')
     Write-Host "$($r.Name): exit $code, $ok passed, $($bad.Count) failed"; $bad | ForEach-Object { Write-Host $_.Substring(0, [Math]::Min(260, $_.Length)) }
-    if ($code -ne 0) { Get-Content "$log/$($r.Name).err.txt" -Encoding utf8 | Select-Object -First 60 | Write-Host }
+    if ($code -ne 0) { Get-Content "$log/$($r.Name).err.txt" -Encoding utf8 | Select-Object -First 160 | Write-Host }
     if ($code -ne 0 -or $bad.Count -or $ok -eq 0) { $failed = $true }; $running = @($running | Where-Object { $_ -ne $r })
   }
 }

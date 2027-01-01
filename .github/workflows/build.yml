@@ -69,6 +69,7 @@ jobs:
         env:
           GROUPS_TO_REPEAT: ${{ inputs.groups }}
           TIMES: ${{ inputs.times }}
+          GK_WATCH: ${{ inputs.groups && '200' || '480' }}
       - if: (success() || failure()) && !inputs.groups
         run: ./package.ps1
       - if: (success() || failure()) && !inputs.groups
