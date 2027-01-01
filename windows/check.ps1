@@ -15,9 +15,9 @@ if ($p.HasExited) { $bad += "app ended by itself, exit $($p.ExitCode)" } else {
   $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = [Drawing.Bitmap]::new($b.Width, $b.Height); $g = [Drawing.Graphics]::FromImage($i); $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save("$pics/app.png")
   $null = $p.CloseMainWindow(); if (-not $p.WaitForExit(15000)) { $bad += 'app does not close'; $p.Kill() } else { Write-Host "App closed: exit $($p.ExitCode)" }
 }
-$out = & glutkern/build/HostCheck_artefacts/Release/HostCheck.exe $vst 2>&1 | Out-String; Write-Host "VST3: $out"; if ($out -notmatch 'endlich ja') { $bad += 'VST3 did not run' }
+$env:GK_EDITOR = 1; $out = & glutkern/build/HostCheck_artefacts/Release/HostCheck.exe $vst 2>&1 | Out-String; Write-Host "VST3: $out"; if ($out -notmatch 'endlich ja' -or $out -notmatch 'Fenster [1-9]') { $bad += 'VST3 did not run' }
 $t = "$PWD/glutkern/build/GlutkernTests_artefacts/Release/GlutkernTests.exe"
-& $t bench "$PWD/.test/models" | Tee-Object "$PWD/.test/log/bench.txt" | Out-Host
+& $t bench "$PWD/.test/models" | Tee-Object "$PWD/.test/log/bench.txt" | Out-Host; if ($LASTEXITCODE) { $bad += "bench ended with $LASTEXITCODE" }
 & $t boardbild "$PWD/.test/models" $pics de | Out-Null; & $t songbild "$PWD/.test/models" $pics de | Out-Null; & $t auftrittbild "$PWD/.test/models" $pics en | Out-Null
 $un = Get-ChildItem "$env:ProgramFiles\Glutkern\unins*.exe" | Select-Object -First 1; Start-Process $un.FullName '/VERYSILENT' -Wait; Start-Sleep 3; if (Test-Path $app) { $bad += 'uninstall left the app' }
-if ($bad) { $bad | ForEach-Object { Write-Host "FAILED: $_" }; exit 1 }; Write-Host 'Package works.'
+if ($bad) { $bad | ForEach-Object { Write-Host "FAILED: $_" }; exit 1 }; Write-Host 'Package works.'; exit 0

@@ -142,6 +142,9 @@ target_link_libraries(Glutkern PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>"
 juce_add_console_app(GlutkernTests PRODUCT_NAME "GlutkernTests" ${GK_WEB})
 target_sources(GlutkernTests PRIVATE ${GK_SOURCES} Tests/main.cpp Tests/system.cpp ${GK_TEST_SOURCES})
 target_link_libraries(GlutkernTests PRIVATE ${GK_KAMERA_LIBS})
+if(WIN32)
+  target_link_options(GlutkernTests PRIVATE /STACK:16777216)      # main() braucht mehr als das eine MB, das Windows sonst gibt
+endif()
 target_compile_definitions(GlutkernTests PRIVATE ${GK_DEFS} JUCE_MODAL_LOOPS_PERMITTED=1 JucePlugin_Name="Glutkern" GK_TESTS=1)
 target_link_libraries(GlutkernTests PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>"
   GlutkernDrums juce::juce_audio_utils juce::juce_dsp juce::juce_recommended_config_flags)
