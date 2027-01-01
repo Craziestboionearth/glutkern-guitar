@@ -70,7 +70,7 @@ No amp models or impulse responses are included. The built-in amps and cabinets 
 
 Bug reports, ideas, translations and code are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for how the code is organised. Code comments are in German. Issues and pull requests can be in English or German.
 
-## Licence
+## License
 
 Glutkern is free software under the [GNU Affero General Public License v3.0](LICENSE). You may use, change and share it. If you distribute a changed version or offer it over a network, you must publish its source under the same licence.
 
