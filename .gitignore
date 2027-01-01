@@ -1,0 +1,11 @@
+build/
+node_modules/
+*.log
+.DS_Store
+.test/
+# never commit amp models, impulse responses, recordings or personal libraries
+*.nam
+*.wav
+midi.xml
+einstellungen.xml
+dist/

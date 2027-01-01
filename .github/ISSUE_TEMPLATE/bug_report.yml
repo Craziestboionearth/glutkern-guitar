@@ -1,0 +1,20 @@
+name: Bug report / Fehler melden
+description: Something does not work or sounds wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: "What happens, and what did you expect?" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: dropdown
+    id: format
+    attributes: { label: "Where", options: [App, VST3, Audio Unit, Stream Deck plugin, Phone remote] }
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes: { label: System, placeholder: "macOS version, Mac model, audio interface, sample rate, buffer size" }
+    validations: { required: true }

@@ -1,0 +1,4 @@
+    // Alle Saiten auf einmal stimmen
+    { "Eine Saite anschlagen oder alle durchschlagen", "Play one string or strum them all", "Jouez une corde ou grattez-les toutes", "Toca una cuerda o rasguea todas", "Suona una corda o tutte insieme", "Toque uma corda ou todas juntas", "Sla één snaar aan of alle tegelijk" },
+    { "Stimmung, wenn du alle Saiten auf einmal anschlägst", "Tuning used when you strum all strings at once", "Accordage utilisé quand vous grattez toutes les cordes", "Afinación al rasguear todas las cuerdas a la vez", "Accordatura usata quando suoni tutte le corde insieme", "Afinação usada ao tocar todas as cordas juntas", "Stemming als je alle snaren tegelijk aanslaat" },
+    { "Wie im Gitarren-Profil", "As in the guitar profile", "Comme dans le profil de guitare", "Como en el perfil de guitarra", "Come nel profilo chitarra", "Como no perfil da guitarra", "Zoals in het gitaarprofiel" },

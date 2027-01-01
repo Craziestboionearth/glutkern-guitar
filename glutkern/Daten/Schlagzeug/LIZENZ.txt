@@ -1,0 +1,7 @@
+Einzelschlaege fuer das Schlagzeug in Glutkern
+
+rock.zip     aus "Big Rusty Drums" (Karoryfer Samples), CC0 1.0: https://github.com/sfzinstruments/karoryfer.big-rusty-drums
+club.zip     aus "Virtuosity Drums" (Versilian Studios, Karoryfer Samples), CC0 1.0: https://github.com/sfzinstruments/virtuosity_drums
+elektro.zip  selbst erzeugt
+
+CC0: frei nutzbar, auch veraendert und ohne Namensnennung. Die Aufnahmen sind gemischt, entzerrt und gekuerzt.

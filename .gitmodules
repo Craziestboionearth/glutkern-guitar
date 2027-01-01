@@ -1,0 +1,8 @@
+[submodule "glutkern/libs/JUCE"]
+	path = glutkern/libs/JUCE
+	url = https://github.com/juce-framework/JUCE.git
+	shallow = true
+[submodule "glutkern/libs/NeuralAmpModelerCore"]
+	path = glutkern/libs/NeuralAmpModelerCore
+	url = https://github.com/sdatkinson/NeuralAmpModelerCore.git
+	shallow = true

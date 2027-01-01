@@ -1,0 +1,8 @@
+name: Idea / Idee
+description: Suggest a feature or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: "What would you like to do that Glutkern cannot do yet?" }
+    validations: { required: true }

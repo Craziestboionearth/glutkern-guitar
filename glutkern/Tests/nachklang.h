@@ -1,0 +1,50 @@
+// Nachklang beim Presetwechsel: schnelles Durchschalten, anderes Songtempo, Gate hinter dem Hall, seltene Echos, lange Fahnen, Rechenzeit
+// Aufruf: nachklang x [Presetordner [Teil Teile]] und nachklanglast x Presetordner
+#pragma once
+static void tailTests()
+{
+    const double sr = 48000; const int bl = 128; using Reals = std::vector<std::pair<int, float>>;
+    const auto file = [](const String& n) { return library::presets().getChildFile("Ausklang").getChildFile(n + ".glut"); };
+    const auto make = [&](const String& n, std::vector<std::pair<int, Reals>> blocks, double bpm = 120) { GlutkernProcessor p; p.prepareToPlay(sr, bl); p.setGlobal(GAutoLvl, 0); empty(p); int at = 0; for (auto& [t, k] : blocks) { const int s = p.addBlock(t, Pre, at++); p.setValue(onOf(s), 1); for (auto& [i, v] : k) p.setValue(knobOf(s, i), info(t).k[(size_t) i].norm(v)); } p.setGlobal(GTempo, float(bpm)); p.savePreset(file(n)); };
+    const auto open = [&](GlutkernProcessor& p) { p.setGlobal(GAutoLvl, 0); p.setGlobal(GDenoise, 0); p.prepareToPlay(sr, bl); }; const auto load = [&](GlutkernProcessor& p, const String& n) { const bool ok = p.loadPreset(file(n)); p.waitBuilt(); p.update(); return ok; };
+    const auto hush = [&](GlutkernProcessor& p, double secs) { AudioBuffer<float> y(2, int(secs * sr)); y.clear(); run(p, y, sr, bl, false, [&](int k) { if (k % 8 == 0) p.update(); }); return y; };
+    const auto lvl = [&](const AudioBuffer<float>& b, double from, double secs) { return Decibels::gainToDecibels(rmsOf(b, int(from * sr), int(secs * sr))); }; const auto play = [&](GlutkernProcessor& p, double secs) { auto x = pluck(sr, secs); run(p, x, sr, bl); return x; };
+    // Der gleiche Hall ohne Wechsel, nur ohne neuen Ton: so soll der Nachklang klingen
+    const auto alone = [&](const String& n, double secs, double tail) { GlutkernProcessor p; open(p); load(p, n); play(p, secs); return hush(p, tail); };
+    const auto apart = [&](const AudioBuffer<float>& a, const AudioBuffer<float>& b, double from, double secs) { double d = 0, e = 0; for (int i = int(from * sr); i < int((from + secs) * sr); ++i) { const double x = a.getSample(0, i), y = b.getSample(0, i); d += (x - y) * (x - y); e += x * x; } return 10 * std::log10((d + 1e-14) / (e + 1e-14)); };
+    make("Trocken", { { TEq, {} } }); make("Trocken 90", { { TEq, {} } }, 90); make("Hall", { { TReverb, { { 0, 4 }, { 3, 60 } } } }); make("Echo", { { TDelay, { { 1, 4 }, { 2, 70 }, { 4, 60 }, { 5, 1 } } } }, 140);      // Viertelecho mit 140 BPM
+    { GlutkernProcessor p; open(p); load(p, "Hall"); play(p, 1.5); load(p, "Trocken"); const auto y = hush(p, 3), z = alone("Hall", 1.5, 3); const double d = apart(z, y, 0.1, 2.5); check(d < -20, "Hall klingt aus wie ohne Wechsel", String(d, 1) + " dB Abweichung"); }
+    for (int fast : { 3, 7 }) { GlutkernProcessor p; open(p); load(p, "Hall"); play(p, 1.5); float jump = 0; for (int k = 0; k < fast; ++k) { load(p, k % 2 ? "Trocken 90" : "Trocken"); const auto q = hush(p, 0.06); for (int i = 1; i < q.getNumSamples(); ++i) jump = jmax(jump, std::abs(q.getSample(0, i) - q.getSample(0, i - 1))); }
+        const auto y = hush(p, 2), z = alone("Hall", 1.5, 3); const float a = lvl(y, 0, 0.3), b = lvl(z, 0.06 * fast, 0.3); if (fast == 3) check(std::abs(a - b) < 1, "Drei schnelle Wechsel: der erste Hall klingt weiter", String(a, 1) + " statt " + String(b, 1) + " dB"); check(jump < 0.1f, String(fast) + " schnelle Wechsel ohne Knacken", String(jump, 3)); }
+    { GlutkernProcessor p; open(p); load(p, "Echo"); play(p, 1.5); load(p, "Trocken 90"); const auto y = hush(p, 3), z = alone("Echo", 1.5, 3); const double d = apart(z, y, 0.1, 2.5); check(d < -20, "Echo behaelt sein Tempo, auch wenn das neue Preset ein anderes hat", String(d, 1) + " dB Abweichung"); }
+    { GlutkernProcessor p; open(p); load(p, "Echo"); play(p, 1.5); p.loadPreset(file("Trocken 90")); p.undo(); p.waitBuilt(); load(p, "Trocken 90"); p.undo(); p.waitBuilt(); check(std::abs(p.globalNow(GTempo) - 140) < 0.1f, "Rueckgaengig bringt auch das Tempo zurueck"); }
+    for (float key : { 0.0f, 1.0f }) { const String n = "Gate " + String(int(key)); make("Wenig Hall", { { TReverb, { { 0, 4 }, { 3, 12 } } } }); make(n, { { TReverb, { { 0, 4 }, { 3, 12 } } }, { TGate, { { 0, -20 }, { 1, 100 }, { 2, key } } } }); GlutkernProcessor p; open(p); load(p, n); play(p, 1.5); load(p, "Trocken"); const auto y = hush(p, 3), z = alone("Wenig Hall", 1.5, 3); const float a = lvl(y, 1.5, 0.5), b = lvl(z, 1.5, 0.5); check(a > b - 1.5f, "Gate hinter dem Hall schneidet den Nachklang nicht ab", String(a, 1) + " statt " + String(b, 1) + " dB"); }
+    { make("Selten", { { TDelay, { { 0, 2000 }, { 1, 0 }, { 2, 60 }, { 4, 80 }, { 5, 1 } } } }); GlutkernProcessor p; open(p); load(p, "Selten"); hush(p, 0.5); play(p, 0.12); hush(p, 0.2); load(p, "Trocken"); const auto y = hush(p, 5); const float a = lvl(y, 1.68, 0.12), b = lvl(y, 3.68, 0.12); check(a > -45 && b > -50, "Einzelner kurzer Ton: das Echo nach 2 s kommt noch, das naechste auch", String(a, 1) + ", " + String(b, 1) + " dB"); }
+    { make("Ewig", { { TDelay, { { 0, 400 }, { 1, 0 }, { 2, 95 }, { 4, 80 }, { 5, 1 }, { 3, 10 } } } }); GlutkernProcessor p; open(p); load(p, "Ewig"); play(p, 1.5); load(p, "Trocken"); const auto y = hush(p, 20); const float a = lvl(y, 10.8, 1), b = lvl(y, 12.8, 1), c = lvl(y, 14.8, 1), d = lvl(y, 18.5, 1); check(a - b < 6 && b > c && d < -90, "Endloses Echo wird sanft ausgeblendet und ist nach 18 s weg", String(a, 1) + ", " + String(b, 1) + ", " + String(c, 1) + ", " + String(d, 1) + " dB"); int left = 0; for (auto& g : p.engine.spill) left += g != nullptr; check(left == 0, "Alte Klaenge sind danach freigegeben"); }
+}
+// Alle Presets: Nachklang gegen denselben Sound ohne Wechsel. Zeigt Knacken und Rechenzeit.
+static void tailLibrary(const File& dir, int part = 0, int parts = 1)
+{
+    const double sr = 48000; const int bl = 128; Array<File> fs = dir.findChildFiles(File::findFiles, true, "*.glut"); fs.sort(); for (int i = fs.size(); --i >= 0;) if (i % parts != part) fs.remove(i); const auto dry = library::presets().getChildFile("Leer.glut"); { GlutkernProcessor p; p.prepareToPlay(sr, bl); empty(p); p.addBlock(TEq, Pre, 0); p.savePreset(dry); }
+    int n = 0, wet = 0, cut = 0, rauh = 0; float most = 0; double cpu = 0; String loud, slow;
+    for (auto& f : fs)
+    {
+        // Vergleich mit demselben Sound, der ohne Wechsel in die Stille hinein weiterlaeuft: was nur beim Einschlafen der Boxen nach 0,5 s dazukommt, waere ein Knacken
+        AudioBuffer<float> out[2]; bool any = false, ok = true; Res r; for (int k = 0; k < 2 && ok; ++k)
+        {
+            GlutkernProcessor p; p.prepareToPlay(sr, bl); ok = p.loadPreset(f); if (! ok) break; p.setGlobal(GDenoise, 0); p.waitBuilt(); auto x = pluck(sr, 1); run(p, x, sr, bl); for (int s = 0; s < NumSlots; ++s) if (const int t = p.chain().slot[s].type; t == TDelay || t == TReverb) any = any || p.valueNow(onOf(s)) > 0.5f; for (int s = 0; s < NumSlots; ++s) if (k && p.chain().slot[s].type == TGate) p.setValue(onOf(s), 0);
+            if (! k) { p.loadPreset(dry); p.waitBuilt(); } auto& y = out[k]; y.setSize(2, int(sr * 1.5)); y.clear(); const auto q = run(p, y, sr, bl); if (! k) r = q;
+        }
+        if (! ok) continue; const auto& y = out[0]; const auto rough = [&](int a, int b) { float m = 0; const auto d = [&](int i) { return y.getSample(0, i) - out[1].getSample(0, i); }; for (int i = a; i < b; ++i) m = jmax(m, std::abs(d(i) - 2 * d(i - 1) + d(i - 2))); return m; }; const float at = rough(23500, 26500), round = jmax(rough(20500, 23500), rough(26500, 29500));
+        ++n; wet += any; if (any && rmsOf(y, 4800, 4800) < 1e-5f) { ++cut; std::cout << "still: " << f.getFileName() << "\n"; } { const auto edge = [&](const AudioBuffer<float>& b) { float m = 0; for (int i = 1200; i < 6000; ++i) m = jmax(m, std::abs(b.getSample(0, i) - 2 * b.getSample(0, i - 1) + b.getSample(0, i - 2))); return m; }; const float a = edge(out[0]), b = edge(out[1]); if (a > 1e-4f && a > b * 1.3f) { ++rauh; std::cout << "Rauh: " << f.getFileName() << " " << String(a, 6) << " gegen " << String(b, 6) << "\n"; } }      // Amps schlafen nach 0,07 s ein: dabei darf nichts rauher werden als im Original
+        if (at > 1e-5f && at > round * 2) std::cout << "Einschlafen: " << f.getFileName() << " " << String(at, 6) << " gegen " << String(round, 6) << "\n"; if (at > round * 2 && at > most) { most = at; loud = f.getFileName(); } if (r.load > cpu) { cpu = r.load; slow = f.getFileName(); }
+    }
+    check(n > 0 && most < 1e-4f && rauh == 0, "Einschlafen der alten Amps knackt in keinem Preset", String(n) + " Presets, " + String(wet) + " mit Hall oder Delay, " + String(cut) + " davon still, groesster Sprung " + String(most, 6) + " " + loud); check(n > 0, "Rechenzeit waehrend des Nachklangs", String(cpu, 1) + " % " + slow);
+}
+// Rechenspitze beim schnellen Durchschalten schwerer Presets: hoechste Last ueber 50 ms
+static void tailLoad(const File& dir, int bl)
+{
+    GlutkernProcessor p; p.prepareToPlay(48000, bl); Array<File> fs; for (auto* n : { "Panoramic Gain Wall", "Parallel Echoes", "Volbeat", "Twin Fuzz Engine" }) for (auto& f : dir.findChildFiles(File::findFiles, true, String(n) + ".glut")) { fs.add(f); break; }
+    if (fs.isEmpty()) return; auto x = pluck(48000, 0.3); const auto load = [&](bool step) { double top = 0; for (int k = 0; k < 24; ++k) { if (step) { p.loadPreset(fs[k % fs.size()]); p.waitBuilt(); p.update(); } for (int q = 0; q < (step ? 3 : 1); ++q) { AudioBuffer<float> b(2, 2400); for (int c = 0; c < 2; ++c) b.copyFrom(c, 0, x, c, q * 2400, 2400); const double l = run(p, b, 48000, bl).load; if (k > 3) top = jmax(top, l); p.update(); } } return top; };
+    double one = 0; for (auto& f : fs) { p.loadPreset(f); p.waitBuilt(); AudioBuffer<float> w(2, 48000 * 14); w.clear(); run(p, w, 48000, bl); one = jmax(one, load(false)); } const double fast = load(true); check(fast < 200, "Schnelles Durchschalten bleibt bezahlbar", String(bl) + " Samples, allein " + String(one, 1) + " %, alle 0,15 s ein Wechsel " + String(fast, 1) + " %");
+}

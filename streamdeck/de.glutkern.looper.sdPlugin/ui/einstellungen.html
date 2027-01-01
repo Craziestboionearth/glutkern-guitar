@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Glutkern Looper</title><style>
+body{margin:0;padding:12px 14px;background:#2d2d2d;color:#d8d8d8;font:12px/1.45 -apple-system,"Helvetica Neue",Arial,sans-serif}
+fieldset{border:0;margin:0;padding:0}legend{padding:0;margin-bottom:6px;color:#fff}label{display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer}input{margin:2px 0 0;accent-color:#e8842f}small{display:block;color:#a5a5a5;font-size:11px}[hidden]{display:none}
+</style></head><body>
+<fieldset id="haupt" hidden><legend>Nach der Aufnahme</legend>
+<label><input type="radio" name="nach" value="dub"><span>Direkt in Overdub<small>REC, DUB, PLAY</small></span></label>
+<label><input type="radio" name="nach" value="play"><span>Erst abspielen<small>REC, PLAY, DUB</small></span></label></fieldset>
+<fieldset id="loeschen" hidden><legend>Löschen</legend>
+<label><input type="checkbox" id="sofort"><span>Sofort beim Drücken löschen<small>Sonst hältst du die Taste kurz, damit kein Loop aus Versehen verschwindet.</small></span></label></fieldset>
+<fieldset id="anzeige" hidden><legend>Anzeigen</legend>
+<label><input type="radio" name="zeigt" value="auto"><span>Automatisch<small>Das Preset. Tuner, Aufnahme, Morph, Loop und Drums übernehmen, solange sie laufen.</small></span></label>
+<label><input type="radio" name="zeigt" value="preset"><span>Nur Preset<small>Immer Preset und Szene</small></span></label></fieldset>
+<script>
+let ws, ctx, act, s = {};
+const sichern = () => ws.send(JSON.stringify({ event: 'setSettings', context: ctx, action: act, payload: s }));
+function zeige() { document.querySelectorAll('[name=nach]').forEach(r => r.checked = r.value === (s.nach || 'dub')); document.querySelectorAll('[name=zeigt]').forEach(r => r.checked = r.value === (s.zeigt || 'auto')); document.getElementById('sofort').checked = !!s.sofort; }
+window.connectElgatoStreamDeckSocket = (port, uuid, reg, info, a) => {
+  const i = JSON.parse(a); ctx = uuid; act = i.action; s = i.payload.settings || {}; const f = document.getElementById(act.split('.').pop()); if (f) f.hidden = false; zeige();
+  ws = new WebSocket('ws://127.0.0.1:' + port); ws.onopen = () => ws.send(JSON.stringify({ event: reg, uuid }));
+  ws.onmessage = e => { const m = JSON.parse(e.data); if (m.event === 'didReceiveSettings') { s = m.payload.settings || {}; zeige(); } };
+};
+document.querySelectorAll('[name=nach]').forEach(r => r.onchange = () => { s = { ...s, nach: r.value }; sichern(); });
+document.querySelectorAll('[name=zeigt]').forEach(r => r.onchange = () => { s = { ...s, zeigt: r.value }; sichern(); });
+document.getElementById('sofort').onchange = e => { s = { ...s, sofort: e.target.checked }; sichern(); };
+</script></body></html>

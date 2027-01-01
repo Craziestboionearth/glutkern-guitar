@@ -1,0 +1,382 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "UUID": "de.glutkern.looper",
+  "Name": "Glutkern Looper",
+  "Version": "1.3.0.0",
+  "Author": "Glutkern",
+  "Description": "Steuert den Looper in Glutkern. Die Tasten zeigen live, was er gerade tut.",
+  "Category": "Glutkern Looper",
+  "CategoryIcon": "imgs/gruppe",
+  "Icon": "imgs/plugin",
+  "CodePath": "bin/plugin.js",
+  "Nodejs": {
+    "Version": "24"
+  },
+  "SDKVersion": 3,
+  "Software": {
+    "MinimumVersion": "7.6"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "13"
+    }
+  ],
+  "Profiles": [
+    {
+      "Name": "profiles/Looper",
+      "DeviceType": 9,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": true
+    },
+    {
+      "Name": "profiles/LooperMehr",
+      "DeviceType": 9,
+      "Readonly": false,
+      "DontAutoSwitchWhenInstalled": true,
+      "AutoInstall": true
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "de.glutkern.looper.haupt",
+      "Name": "Looper",
+      "Tooltip": "Eine Taste für alles: Aufnahme, Overdub, Abspielen",
+      "Icon": "imgs/haupt",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "ui/einstellungen.html",
+      "States": [
+        {
+          "Image": "imgs/haupt-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.play",
+      "Name": "Play / Stopp",
+      "Tooltip": "Startet und stoppt den Loop",
+      "Icon": "imgs/play",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/play-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.undo",
+      "Name": "Rückgängig",
+      "Tooltip": "Nimmt den letzten Overdub weg",
+      "Icon": "imgs/undo",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/undo-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.loeschen",
+      "Name": "Loop löschen",
+      "Tooltip": "Kurz halten, um den Loop zu löschen",
+      "Icon": "imgs/loeschen",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "PropertyInspectorPath": "ui/einstellungen.html",
+      "States": [
+        {
+          "Image": "imgs/loeschen-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.lauter",
+      "Name": "Loop lauter",
+      "Tooltip": "Hebt den Loop-Pegel an, halten für mehr",
+      "Icon": "imgs/lauter",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/lauter-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.leiser",
+      "Name": "Loop leiser",
+      "Tooltip": "Senkt den Loop-Pegel, halten für mehr",
+      "Icon": "imgs/leiser",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/leiser-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.seite",
+      "Name": "Looper-Seite öffnen",
+      "Tooltip": "Wechselt aus jedem Profil zur Looper-Seite und zeigt dabei den Zustand",
+      "Icon": "imgs/seite",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/seite-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.heim",
+      "Name": "Zurück",
+      "Tooltip": "Kehrt zum vorherigen Profil zurück",
+      "Icon": "imgs/heim",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/heim-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.redo",
+      "Name": "Wiederholen",
+      "Tooltip": "Holt den zurückgenommenen Overdub wieder",
+      "Icon": "imgs/redo",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/redo-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.halb",
+      "Name": "Halbes Tempo",
+      "Tooltip": "Spielt den Loop halb so schnell und eine Oktave tiefer",
+      "Icon": "imgs/halb",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/halb-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.rueck",
+      "Name": "Rückwärts",
+      "Tooltip": "Spielt den Loop rückwärts",
+      "Icon": "imgs/rueck",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/rueck-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.ausblenden",
+      "Name": "Ausblenden",
+      "Tooltip": "Blendet den Loop aus und stoppt, noch mal drücken bricht ab",
+      "Icon": "imgs/ausblenden",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/ausblenden-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.ende",
+      "Name": "Am Ende stoppen",
+      "Tooltip": "Spielt den Loop zu Ende und stoppt, noch mal drücken bricht ab",
+      "Icon": "imgs/ende",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/ende-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.auto",
+      "Name": "Auto-Start",
+      "Tooltip": "Die Aufnahme beginnt mit dem ersten Ton",
+      "Icon": "imgs/auto",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/auto-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.takt",
+      "Name": "Ganze Takte",
+      "Tooltip": "Rundet neue Loops auf ganze Takte im Songtempo",
+      "Icon": "imgs/takt",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/takt-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.datei",
+      "Name": "Loop sichern / laden",
+      "Tooltip": "Sichert den Loop als WAV; ist der Looper leer, lädt die Taste den letzten",
+      "Icon": "imgs/datei",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/datei-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.solo",
+      "Name": "Solo-Boost",
+      "Tooltip": "Kurz tippen schaltet den Solo-Boost um, gedrückt halten gilt nur so lange",
+      "Icon": "imgs/solo",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": true,
+      "States": [
+        {
+          "Image": "imgs/solo-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.mehr",
+      "Name": "Mehr Looper-Tasten",
+      "Tooltip": "Öffnet die zweite Looper-Seite",
+      "Icon": "imgs/mehr",
+      "Controllers": [
+        "Keypad"
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/mehr-taste",
+          "ShowTitle": false
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.info",
+      "Name": "Looper-Anzeige",
+      "Tooltip": "Zustand, Zeit und Position des Loops in der Infoleiste",
+      "Icon": "imgs/info",
+      "Controllers": [
+        "Neo"
+      ],
+      "SupportedInMultiActions": false,
+      "States": [
+        {
+          "Image": "imgs/haupt-taste"
+        }
+      ]
+    },
+    {
+      "UUID": "de.glutkern.looper.anzeige",
+      "Name": "Glutkern-Anzeige",
+      "Tooltip": "Preset und Szene in der Infoleiste. Tuner, Aufnahme, Solo-Boost, Morph, Loop und Drums übernehmen, solange sie laufen",
+      "Icon": "imgs/anzeige",
+      "Controllers": [
+        "Neo"
+      ],
+      "SupportedInMultiActions": false,
+      "PropertyInspectorPath": "ui/einstellungen.html",
+      "States": [
+        {
+          "Image": "imgs/haupt-taste"
+        }
+      ]
+    }
+  ]
+}
