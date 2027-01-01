@@ -34,7 +34,27 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
+      - uses: actions/cache/restore@v6
+        with:
+          path: .sccache
+          key: sccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sccache-windows-
+      - name: Set up the compiler cache
+        run: |
+          $zip = "$env:RUNNER_TEMP/sccache.zip"
+          Invoke-WebRequest https://github.com/mozilla/sccache/releases/download/v0.23.0/sccache-v0.23.0-x86_64-pc-windows-msvc.zip -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne '7C206A459043CEDD80071427AB405001DB4DC839FEF9EB39989F24246D3D201E') { throw 'Unexpected checksum' }
+          Expand-Archive $zip "$env:RUNNER_TEMP/sccache"
+          (Get-ChildItem "$env:RUNNER_TEMP/sccache" -Recurse -Filter sccache.exe).DirectoryName >> $env:GITHUB_PATH
+          "SCCACHE_DIR=$env:GITHUB_WORKSPACE\.sccache" >> $env:GITHUB_ENV
       - run: ./build.ps1 Glutkern_Standalone Glutkern_VST3 GlutkernTests HostCheck
+      - if: always()
+        run: sccache --show-stats
+      - if: always()
+        uses: actions/cache/save@v6
+        with:
+          path: .sccache
+          key: sccache-windows-${{ github.run_id }}-${{ github.run_attempt }}
       - run: ./test.ps1
       - if: success() || failure()
         run: ./package.ps1

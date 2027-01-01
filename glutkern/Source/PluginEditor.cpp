@@ -966,7 +966,15 @@ void Panel::tick()
 }
 } // namespace ui
 
-GlutkernEditor::GlutkernEditor(GlutkernProcessor& pr) : AudioProcessorEditor(pr), p(pr) { LookAndFeel::setDefaultLookAndFeel(&look); setLookAndFeel(&look); fresh(); setResizable(true, true); setResizeLimits(W * 6 / 10, H * 6 / 10, W * 2, H * 2); getConstrainer()->setFixedAspectRatio(double(W) / H); setSize(W, H); startTimerHz(30); }
+// Unter Windows sind viele Bildschirme durch die Vergroesserung auf 125 oder 150 % kleiner als das Fenster. Es faengt dann passend an, mit Platz fuer Titelleiste und Rand.
+static double fitting()
+{
+   #if JUCE_WINDOWS
+    if (const auto* d = Desktop::getInstance().getDisplays().getPrimaryDisplay()) return jlimit(0.6, 1.0, jmin((d->userArea.getWidth() - 20) / double(GlutkernEditor::W), (d->userArea.getHeight() - 50) / double(GlutkernEditor::H)));
+   #endif
+    return 1;
+}
+GlutkernEditor::GlutkernEditor(GlutkernProcessor& pr) : AudioProcessorEditor(pr), p(pr) { LookAndFeel::setDefaultLookAndFeel(&look); setLookAndFeel(&look); fresh(); setResizable(true, true); setResizeLimits(W * 6 / 10, H * 6 / 10, W * 2, H * 2); getConstrainer()->setFixedAspectRatio(double(W) / H); const double f = fitting(); setSize(roundToInt(W * f), roundToInt(H * f)); startTimerHz(30); }
 GlutkernEditor::~GlutkernEditor() { stopTimer(); liveWindow.reset(); live.reset(); p.showLive = false; p.onMaps = nullptr; p.learn(0); setLookAndFeel(nullptr); if (&LookAndFeel::getDefaultLookAndFeel() == &look) LookAndFeel::setDefaultLookAndFeel(nullptr); }
 void GlutkernEditor::fresh() { language = lang::current; panel = std::make_unique<ui::Panel>(p); addAndMakeVisible(*panel); panel->toBack(); if (getWidth() > 0) resized(); }   // auch nach einem Sprachwechsel
 void GlutkernEditor::resized() { if (! panel) return; panel->setTransform(AffineTransform::scale(float(getWidth()) / W)); panel->setBounds(0, 0, W, H); if (live && ! liveWindow) live->setBounds(getLocalBounds()); }

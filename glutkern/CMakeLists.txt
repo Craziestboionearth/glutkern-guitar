@@ -132,7 +132,7 @@ if(APPLE)
   set(GK_TEST_SOURCES Tests/fenster.cpp Source/Kamera.mm Tests/videolesen.mm)
 else()
   target_sources(Glutkern_Standalone PRIVATE Source/Start.cpp)
-  set_source_files_properties(Source/Start.cpp PROPERTIES COMPILE_OPTIONS "/arch:SSE2")
+  set_source_files_properties(Source/Start.cpp PROPERTIES COMPILE_OPTIONS "/clang:-mno-avx")
 endif()
 target_compile_definitions(Glutkern PUBLIC ${GK_DEFS})
 target_link_libraries(Glutkern PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,nam>"

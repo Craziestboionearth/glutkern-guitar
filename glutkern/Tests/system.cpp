@@ -10,6 +10,7 @@
  #endif
  #include <windows.h>
  #include <psapi.h>
+ #include <intrin.h>
  #include <cstdlib>
  #include "../Source/Kamera.h"
  #include "videolesen.h"
@@ -27,7 +28,10 @@ namespace pruef
 {
 static double sekunden(const FILETIME& k, const FILETIME& u) { const auto z = [](const FILETIME& f) { return double((uint64_t) f.dwHighDateTime << 32 | f.dwLowDateTime) * 1e-7; }; return z(k) + z(u); }
 double prozessZeit() { FILETIME a, b, k, u; GetProcessTimes(GetCurrentProcess(), &a, &b, &k, &u); return sekunden(k, u); }
-double threadZeit() { FILETIME a, b, k, u; GetThreadTimes(GetCurrentThread(), &a, &b, &k, &u); return sekunden(k, u); }
+static uint64_t takte() { ULONG64 c = 0; QueryThreadCycleTime(GetCurrentThread(), &c); return c; }
+// GetThreadTimes zaehlt nur in Schritten von 15 ms, fuer einzelne Bloecke zu grob. Die Takte laufen mit dem Zeitstempelzaehler, der hier einmal geeicht wird.
+static double proTakt() { LARGE_INTEGER f, a, b; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&a); const auto t = __rdtsc(); do QueryPerformanceCounter(&b); while (b.QuadPart - a.QuadPart < f.QuadPart / 20); return double(b.QuadPart - a.QuadPart) / double(f.QuadPart) / double(__rdtsc() - t); }
+double threadZeit() { static const double d = proTakt(); return double(takte()) * d; }
 size_t belegt() { PROCESS_MEMORY_COUNTERS_EX m {}; m.cb = sizeof(m); K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*) &m, sizeof(m)); return m.PrivateUsage; }
 void sperre(const juce::File& d, bool zu) { juce::ChildProcess c; if (c.start(juce::StringArray { "icacls", d.getFullPathName(), zu ? "/deny" : "/remove:d", zu ? "*S-1-1-0:(OI)(CI)(WD,AD)" : "*S-1-1-0" })) c.waitForProcessToFinish(10000); }
 bool allesErlaubt() { return false; }
