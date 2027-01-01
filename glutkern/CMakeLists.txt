@@ -96,7 +96,7 @@ set(GK_SOURCES
   Source/MundView.cpp
   Source/Netz.cpp
   Source/Pegel.cpp
-  Source/Platte.cpp
+  Source/Platte.cpp Source/Faden.cpp
   Source/PluginEditor.cpp
   Source/PluginProcessor.cpp
   Source/Raw.cpp
