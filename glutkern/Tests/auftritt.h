@@ -5,6 +5,11 @@
 #include "../Source/HandyView.h"
 namespace gigtest
 {
+#if JUCE_MAC
+constexpr const char* MikrofonName = "Mikrofon des Macs";
+#else
+constexpr const char* MikrofonName = "Mikrofon des Computers";
+#endif
 using namespace auftritt; using Line = auftritt::Line;
 static bool has(const Line& l, const char* w) { return (l.text + "\n" + l.more.joinIntoString("\n")).contains(U8(w)); }
 static String all(const Line& l) { return String(int(l.grade)) + " " + l.text + " | " + l.more.joinIntoString(" | "); }
@@ -16,7 +21,7 @@ static void devices()
 {
     auto d = rig(); auto l = judgeInterface(d, 0); check(l.grade == Good && has(l, "AIR 192 4, 44.1 kHz, Puffer 64, Latenz etwa 8.2 ms. Eingänge: 2, Ausgänge: 2."), "Interface in Ordnung", all(l));
     d.dropouts = 3; l = judgeInterface(d, 0); check(l.grade == Good && has(l, "3. Während"), "Alte Aussetzer werden nur genannt", all(l)); l = judgeInterface(d, 2); check(l.grade == Hint && has(l, "Prüfung: 2"), "Neue Aussetzer sind ein Hinweis", all(l)); d = rig(); d.ms = 31; check(judgeInterface(d, 0).grade == Hint, "Hohe Latenz ist ein Hinweis");
-    d = rig(); d.in = "MacBook Pro-Mikrofon"; d.builtIn = true; l = judgeInterface(d, 0); check(l.grade == Hint && has(l, "Mikrofon des Macs"), "Eingebautes Mikrofon ist ein Hinweis", all(l)); d = rig(); d.builtOut = true; check(judgeInterface(d, 0).grade == Hint, "Eingebauter Ausgang ist ein Hinweis");
+    d = rig(); d.in = "MacBook Pro-Mikrofon"; d.builtIn = true; l = judgeInterface(d, 0); check(l.grade == Hint && has(l, MikrofonName), "Eingebautes Mikrofon ist ein Hinweis", all(l)); d = rig(); d.builtOut = true; check(judgeInterface(d, 0).grade == Hint, "Eingebauter Ausgang ist ein Hinweis");
     for (int k = 0; k < 5; ++k) { d = rig(); if (k == 0) d.open = false; if (k == 1) d.ins = 0; if (k == 2) d.outs = 0; if (k == 3) d.muted = true; if (k == 4) d.running = false; l = judgeInterface(d, 0); check(l.grade == Bad, "Interface-Problem " + String(k + 1), all(l)); }
     Device plug; plug.rate = 48000; plug.buffer = 256; plug.running = true; l = judgeInterface(plug, 0); check(l.grade == Open && has(l, "DAW") && has(l, "48 kHz, Puffer 256"), "Im Plugin: nicht pruefbar, mit den Werten der DAW", all(l)); plug.running = false; check(judgeInterface(plug, 0).grade == Hint, "Im Plugin ohne Audio: Hinweis");
     // Fussschalter
@@ -59,7 +64,7 @@ static void setlists(const File& model)
     check(r.set.grade == Good && has(r.set, "Schritte: 3, Presets: 3, Modelle: 1, Boxen: 1, Tracks: 1") && has(r.set, "Alles ist da."), "Heile Setlist", all(r.set)); check(mark(library::root()) == files, "Keine Datei angefasst"); check(p.presetFile == live.getChildFile("Alpha.glut") && p.scene() == 1 && p.structure() == graph && p.sets.index() == step && p.sets.name() == "Heil" && ! p.dirty, "Preset, Szene und Setlist stehen wie vorher");
     check(go("").set.grade == Hint && go("Gibtsnicht").set.grade == Bad, "Keine oder fehlende Setlist", all(go("Gibtsnicht").set)); { Setlists::fileOf("Leer").replaceWithText("<Setlist format=\"1\"/>"); const auto e = go("Leer").set; check(e.grade == Bad && has(e, "ist leer"), "Leere Setlist", all(e)); } Setlists::fileOf("Murks").replaceWithText("<Setlist><Schritt"); check(go("Murks").set.grade == Bad, "Kaputte Setlist-Datei"); check(scan(p, "Heil", [] { return true; }).set.more.isEmpty(), "Laesst sich abbrechen");
     // Kaputtes, jedes fuer sich, danach wieder heil
-    const auto broken = [&](const File& f, bool gone, const char* want, const String& what, Grade g = Bad) { MemoryBlock was; f.loadFileAsData(was); if (gone) f.deleteFile(); else f.replaceWithText("kein Inhalt"); const auto l = go("Heil").set; f.replaceWithData(was.getData(), was.getSize()); check(l.grade == g && l.more.size() == 1 && has(l, want), what, all(l)); };
+    const auto broken = [&](const File& f, bool gone, const char* want, const String& what, Grade g = Bad) { MemoryBlock was; f.loadFileAsData(was); if (gone) pruef::weg(f); else f.replaceWithText("kein Inhalt"); const auto l = go("Heil").set; f.replaceWithData(was.getData(), was.getSize()); check(l.grade == g && l.more.size() == 1 && has(l, want), what, all(l)); };
     broken(live.getChildFile("Alpha.glut"), true, "Schritt 1 „Alpha“: Preset fehlt: Alpha", "Preset fehlt"); broken(live.getChildFile("Alpha.glut"), false, "Schritt 1 „Alpha“: Preset nicht lesbar: Alpha", "Preset kaputt"); const auto nam = library::models().getChildFile("Probe.nam"), ir = library::cabs().getChildFile("Probe.wav"), track = library::root().getChildFile("Tracks").getChildFile("Playback.wav");
     broken(nam, true, "Schritt 2 „Delta“: Modell fehlt: Probe.nam", "Modell fehlt"); broken(nam, false, "Modell nicht lesbar: Probe.nam", "Modell kaputt"); broken(ir, true, "Schritt 2 „Delta“: Box fehlt: Probe.wav", "Box fehlt"); broken(ir, false, "Impuls nicht lesbar: Probe.wav", "Impuls kaputt"); broken(track, true, "Schritt 3 „Lied“: Backing-Track fehlt: Playback.wav", "Track fehlt"); broken(track, false, "Backing-Track nicht lesbar: Playback.wav", "Track kaputt"); broken(Songs::fileOf("Lied"), true, "Schritt 3 „Lied“: Song fehlt: Lied", "Song fehlt"); broken(Songs::fileOf("Lied"), false, "Song nicht lesbar: Lied", "Song kaputt");
     { auto x = p.sets.steps()[0]; x.scene = 5; p.sets.change(0, x); const auto l = go("Heil").set; check(l.grade == Bad && has(l, "Schritt 1 „Alpha“: Diese Szene"), "Szene fehlt", all(l)); x.scene = 0; p.sets.change(0, x); }

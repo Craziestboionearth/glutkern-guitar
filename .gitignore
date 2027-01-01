@@ -9,3 +9,5 @@ node_modules/
 midi.xml
 einstellungen.xml
 dist/
+.sccache/
+build-*/

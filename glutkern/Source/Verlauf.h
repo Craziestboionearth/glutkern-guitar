@@ -9,7 +9,7 @@ constexpr int Most = 100;      // so viele Fassungen je Preset, danach faellt di
 inline juce::File folder(const juce::File& preset)
 {
     if (! preset.isAChildOf(library::presets()) || ! preset.hasFileExtension("glut")) return {};
-    return library::root().getChildFile("Verlauf").getChildFile(preset.getRelativePathFrom(library::presets()).dropLastCharacters(preset.getFileExtension().length()));
+    return library::root().getChildFile("Verlauf").getChildFile(library::inPresets(preset).dropLastCharacters(preset.getFileExtension().length()));
 }
 inline juce::Array<juce::File> versions(const juce::File& preset)      // neueste zuerst
 {

@@ -14,6 +14,8 @@ int64 hostNow() noexcept
 {
    #if JUCE_MAC
     return (int64) clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+   #elif JUCE_WINDOWS
+    return int64(Time::highResolutionTicksToSeconds(Time::getHighResolutionTicks()) * 1e9);
    #else
     timespec t {}; clock_gettime(CLOCK_MONOTONIC, &t); return int64(t.tv_sec) * 1000000000 + t.tv_nsec;
    #endif

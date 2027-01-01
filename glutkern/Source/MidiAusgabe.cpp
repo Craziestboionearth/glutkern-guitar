@@ -6,6 +6,14 @@ using namespace juce;
 
 namespace midiout
 {
+static std::unique_ptr<MidiOutput> ownPort()
+{
+   #if JUCE_WINDOWS      // Windows legt keine Anschluesse an. Einer aus loopMIDI mit diesem Namen tut denselben Dienst
+    for (auto& d : MidiOutput::getAvailableDevices()) if (d.name.equalsIgnoreCase(PortName)) return MidiOutput::openDevice(d.identifier); return nullptr;
+   #else
+    return MidiOutput::createNewDevice(PortName);
+   #endif
+}
 void Keyboard::load(bool start)
 {
     chords = settings::get("midi_ausgabe_art", "akkorde") != "einzeln"; bend = settings::get("midi_ausgabe_beugen", "an") != "aus"; touch = jlimit(0.0f, 1.0f, settings::get("midi_ausgabe_dynamik", "100").getFloatValue() / 100); octave = jlimit(-2, 2, settings::get("midi_ausgabe_oktave", "0").getIntValue()); if (start) setOn(settings::get("midi_ausgabe") == "an");
@@ -15,7 +23,7 @@ void Keyboard::reread() { load(true); }
 bool Keyboard::setOn(bool want)
 {
     if (want == on) return true; if (! want) { stop(); return true; }
-    error.clear(); if (! dry) port = MidiOutput::createNewDevice(PortName); if (! port && ! dry) { error = T("Der MIDI-Anschluss ließ sich nicht anlegen."); return false; }
+    error.clear(); if (! dry) port = ownPort(); if (! port && ! dry) { error = T("Der MIDI-Anschluss ließ sich nicht anlegen."); return false; }
     std::fill(sent, sent + 128, -1); bent = false; lost = true; alive = heard = Time::getMillisecondCounter(); on = true; startThread(Priority::high); guardInput(); return true;
 }
 void Keyboard::stop() { if (! on.exchange(false)) return; signalThreadShouldExit(); notify(); stopThread(2000); port.reset(); }      // der Thread laesst beim Beenden alle Tasten los

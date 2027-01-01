@@ -36,6 +36,8 @@ juce::File presets();
 juce::File loops();
 juce::File import(const juce::File& source, const juce::File& destDir); // kopiert, verschiebt nie
 juce::File resolve(const juce::String& storedPath, const juce::File& dir);
+juce::String inPresets(const juce::File&);   // Pfad unter Presets, auch unter Windows mit /: Setlists, Songs und Favoriten passen so auf beide Systeme
+juce::File named(const juce::String& path);  // nur fuer den Namen: nimmt Pfade von Mac und Windows, ganze und solche unter einem Ordner
 juce::Array<juce::File> audioFiles(const juce::File& dir, const juce::String& pattern);
 juce::String prettyName(const juce::File&);
 }
@@ -172,7 +174,7 @@ public:
     std::vector<midi::Map> maps() const { return mapping; } void setMaps(std::vector<midi::Map>);
     void learn(int target, bool own = false); int learningTarget() const { return learnTarget; } juce::String mapText(int target) const; void clearTarget(int target);
     const midi::Map* mapOf(int target) const; void assign(int target, int kind, int num, int mode = -1, bool own = false); juce::String shares(const midi::Map&) const;   // shares: was derselbe Schalter sonst noch ausloest
-    int groupForSlot(int slot) const; int switchTarget(int slot) const; juce::String ownKey() const { return presetFile.isAChildOf(library::presets()) ? presetFile.getRelativePathFrom(library::presets()) : juce::String(); } void presetMoved(const juce::File& from, const juce::File& to);
+    int groupForSlot(int slot) const; int switchTarget(int slot) const; juce::String ownKey() const { return presetFile.isAChildOf(library::presets()) ? library::inPresets(presetFile) : juce::String(); } void presetMoved(const juce::File& from, const juce::File& to);
     bool showLooper = false, showLive = false;         // showLive: Live-Ansicht, siehe LiveView.h
     bool showNeck = false; griffbrett::State neck { *this };      // Griffbrett an der Stelle der Kette, siehe GriffbrettView.h
     Practice practice; bool showPractice = false; gk::LoopClock loopClock() const;      // Metronom, Schlagzeug und Backing-Track, unabhaengig vom Preset

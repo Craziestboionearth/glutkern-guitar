@@ -7,7 +7,7 @@ namespace ui
 static void put(Graphics& g, const String& s, Rectangle<float> r, float h, int w, Colour c, Justification j = Justification::centredLeft) { g.setColour(c); g.setFont(text(h, w)); g.drawText(s, r, j, true); }
 static String pieceName(const Board& b, int s)
 {
-    const auto& q = b.sound.chain.slot[s]; if (q.file.isNotEmpty()) return library::prettyName(File::createFileWithoutCheckingPath(File::isAbsolutePath(q.file) ? q.file : "/" + q.file)); const int k = voiceOf(q.type); return k < 0 ? T(info(q.type).name) : (q.type == TCab ? T("Box ") : String()) + info(q.type).k[(size_t) k].text(b.sound.v[0][knobOf(s, k)]);
+    const auto& q = b.sound.chain.slot[s]; if (q.file.isNotEmpty()) return library::prettyName(library::named(q.file)); const int k = voiceOf(q.type); return k < 0 ? T(info(q.type).name) : (q.type == TCab ? T("Box ") : String()) + info(q.type).k[(size_t) k].text(b.sound.v[0][knobOf(s, k)]);
 }
 static StringArray pieces(const Board& b) { StringArray r; for (int s : b.row()) r.add(pieceName(b, s)); return r; }
 void drawBoard(Graphics& g, Rectangle<float> r, const Board& b)

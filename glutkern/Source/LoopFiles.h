@@ -2,6 +2,7 @@
 #pragma once
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Looper.h"
+#include "Platte.h"
 #include <stdio.h>
 
 class LoopFiles
@@ -58,7 +59,7 @@ private:
         { std::unique_ptr<juce::OutputStream> o = part.createOutputStream(); if (o != nullptr) { juce::WavAudioFormat f; const auto how = juce::AudioFormatWriterOptions().withSampleRate(sr).withNumChannels(2).withBitsPerSample(32).withSampleFormat(juce::AudioFormatWriterOptions::SampleFormat::floatingPoint); if (auto w = f.createWriterFor(o, how)) ok = w->writeFromAudioSampleBuffer(b, 0, b.getNumSamples()) && w->flush(); } }   // 32 Bit Gleitkomma: Sichern und Laden aendert kein Sample
         const auto base = "Loop " + juce::Time::getCurrentTime().formatted("%Y-%m-%d %H-%M-%S"); juce::File to;
         // RENAME_EXCL: vorhandene Dateien bleiben, auch wenn App und DAW gleichzeitig sichern
-        for (int k = 1; ok; ++k) { to = dir.getChildFile(base + (k > 1 ? " (" + juce::String(k) + ")" : juce::String()) + ".wav"); if (renamex_np(part.getFullPathName().toRawUTF8(), to.getFullPathName().toRawUTF8(), RENAME_EXCL) == 0) break; if (errno != EEXIST || k > 999) ok = false; }
+        for (int k = 1; ok; ++k) { to = dir.getChildFile(base + (k > 1 ? " (" + juce::String(k) + ")" : juce::String()) + ".wav"); const int e = platte::umbenennen(part, to); if (e == 0) break; if (e != EEXIST || k > 999) ok = false; }
         if (! ok) { part.deleteFile(); return false; } { const juce::ScopedLock l(nameLock); name = to.getFileNameWithoutExtension(); } savedAt = content; return true;
     }
     void read(const juce::File& f)
@@ -76,7 +77,8 @@ private:
             juce::WindowedSincInterpolator q; q.process(ratio, in.data(), out.data(), (int) out.size()); const int skip = juce::roundToInt((pad + juce::WindowedSincInterpolator::getBaseLatency()) / ratio); for (int i = 0; i < len && i + skip < (int) out.size(); ++i) t->ch[c][i] = out[(size_t) (i + skip)];
         }
         const auto before = looper.content.load(); delete looper.incoming.exchange(t.release());
-        for (int i = 0; i < 400 && looper.incoming.load() != nullptr && ! stopping(); ++i) juce::Thread::sleep(5); if (looper.incoming.load() == nullptr && looper.content != before) savedAt = looper.content.load(); { const juce::ScopedLock l(nameLock); name = f.getFileNameWithoutExtension(); }
+        for (int i = 0; i < 400 && looper.incoming.load() != nullptr && ! stopping(); ++i) juce::Thread::sleep(5); for (int i = 0; i < 200 && looper.incoming.load() == nullptr && looper.content == before && ! stopping(); ++i) juce::Thread::sleep(1);      // uebernommen ist er einen Augenblick, bevor der Zaehler steigt
+        if (looper.incoming.load() == nullptr && looper.content != before) savedAt = looper.content.load(); { const juce::ScopedLock l(nameLock); name = f.getFileNameWithoutExtension(); }
     }
 
     gk::Looper& looper; std::atomic<juce::uint32> savedAt { 0xffffffffu }; mutable juce::CriticalSection nameLock; juce::String name; juce::ThreadPool pool { 1 };

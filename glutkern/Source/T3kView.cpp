@@ -23,7 +23,7 @@ T3kView::T3kView(GlutkernProcessor& pr) : p(pr)
     tones.setModel(&toneRows); tones.setRowHeight(62); models.setModel(&modelRows); models.setRowHeight(30);
 }
 void T3kView::open(int s) { slot = s; editing = false; seen = 0; p.openTones(); setVisible(true); toFront(true); tick(); }
-void T3kView::enter() { const auto u = p.tones().browseInside(older.lit ? 1 : 2); if (u.isEmpty()) return; page = std::make_unique<T3kWeb>(p.tones()); addAndMakeVisible(*page); seen = 0; tick(); page->start(u); }
+void T3kView::enter() { if (! T3kWeb::possible()) { p.tones().browse(older.lit ? 1 : 2); return; } const auto u = p.tones().browseInside(older.lit ? 1 : 2); if (u.isEmpty()) return; page = std::make_unique<T3kWeb>(p.tones()); addAndMakeVisible(*page); seen = 0; tick(); page->start(u); }
 void T3kView::leave() { if (! page) return; page = nullptr; if (p.tones().state().inside) p.tones().cancelBrowse(); seen = 0; }
 bool T3kView::keyPressed(const KeyPress& k) { if (k == KeyPress::escapeKey) { setVisible(false); return true; } return false; }
 void T3kView::saveKey() { const auto k = key.getText().trim(); if (const auto why = t3k::Service::checkKey(k); why.isNotEmpty()) { p.tones().say(why, true); if (k.startsWithIgnoreCase("t3k_cs_")) key.clear(); return; } editing = false; p.setTonesKey(k); seen = 0; }

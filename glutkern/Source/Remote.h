@@ -3,8 +3,7 @@
 #include "Looper.h"
 #include "LoopFiles.h"
 #include "Dsp.h"
-#include <sys/socket.h>
-#include <sys/time.h>
+#include "Netz.h"
 
 // Verbindung zum Stream-Deck-Plugin. Das Plugin lauscht nur auf diesem Rechner (127.0.0.1), jede laufende Glutkern-Instanz meldet sich dort an:
 // zeilenweise JSON, Zustand des Loopers hin, Befehle zurueck. Ohne Plugin kostet das einen abgelehnten Verbindungsversuch pro Sekunde.
@@ -38,8 +37,8 @@ private:
     void talk(juce::StreamingSocket& s)
     {
         // Ohne das beendet ein Schreibversuch auf eine geschlossene Verbindung den ganzen Host (SIGPIPE)
-        const int one = 1; if (setsockopt(s.getRawSocketHandle(), SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one)) != 0) return;
-        const timeval tv { 1, 0 }; setsockopt(s.getRawSocketHandle(), SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+        if (! netz::ruhig(s.getRawSocketHandle())) return;
+        netz::sendezeit(s.getRawSocketHandle(), 1000);
         juce::String last; juce::uint32 sent = 0, seen = alive, seenAt = juce::Time::getMillisecondCounter(); std::string in; char buf[1024];
         while (! threadShouldExit())
         {

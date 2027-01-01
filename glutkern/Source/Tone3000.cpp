@@ -1,8 +1,8 @@
 #include "Tone3000.h"
 #include "Dsp.h"
 #include "Sprachen.h"
-#include <CommonCrypto/CommonDigest.h>
-#include <sys/socket.h>
+#include "Netz.h"
+#include "Platte.h"
 using namespace juce;
 
 namespace t3k
@@ -12,7 +12,7 @@ static int num(const var& v, const char* k) { const auto x = v.getProperty(k, 0)
 static String esc(const String& s) { return URL::addEscapeChars(s, true, false); }
 static String hostOf(const String& u) { return u.fromFirstOccurrenceOf("://", false, false).initialSectionNotContaining("/?#").upToFirstOccurrenceOf(":", false, false).toLowerCase(); }
 static String b64(const void* d, size_t n) { return Base64::toBase64(d, n).replaceCharacter('+', '-').replaceCharacter('/', '_').removeCharacters("="); }
-static String secret(int bytes) { HeapBlock<uint8> b(bytes); arc4random_buf(b.get(), (size_t) bytes); return b64(b.get(), (size_t) bytes); }      // vom System, nicht aus juce::Random: das waere erratbar
+static String secret(int bytes) { HeapBlock<uint8> b(bytes); krypto::zufall(b.get(), (size_t) bytes); return b64(b.get(), (size_t) bytes); }
 
 Tone Tone::from(const var& v)
 {
@@ -115,7 +115,7 @@ void Service::cancelBrowse() { ++browseTurn; change([](State& x) { x.waiting = x
 static std::map<String, String> answers(const String& target) { std::map<String, String> q; for (auto& x : StringArray::fromTokens(target.fromFirstOccurrenceOf("?", false, false).upToFirstOccurrenceOf("#", false, false), "&", "")) q[URL::removeEscapeChars(x.upToFirstOccurrenceOf("=", false, false))] = URL::removeEscapeChars(x.fromFirstOccurrenceOf("=", false, false).replaceCharacter('+', ' ')); return q; }
 String Service::address(const String& k, const Ticket& t, int architecture, bool embedded) const
 {
-    uint8 hash[CC_SHA256_DIGEST_LENGTH]; CC_SHA256(t.verifier.toRawUTF8(), (CC_LONG) t.verifier.getNumBytesAsUTF8(), hash); StringPairArray p; p.set("client_id", k); p.set("redirect_uri", t.back); p.set("response_type", "code"); p.set("code_challenge", b64(hash, sizeof(hash))); p.set("code_challenge_method", "S256"); p.set("state", t.wanted); p.set("prompt", "select_tone"); p.set("format", "nam"); p.set("architecture", String(architecture));
+    uint8 hash[32]; krypto::sha256(t.verifier.toRawUTF8(), t.verifier.getNumBytesAsUTF8(), hash); StringPairArray p; p.set("client_id", k); p.set("redirect_uri", t.back); p.set("response_type", "code"); p.set("code_challenge", b64(hash, sizeof(hash))); p.set("code_challenge_method", "S256"); p.set("state", t.wanted); p.set("prompt", "select_tone"); p.set("format", "nam"); p.set("architecture", String(architecture));
     if (embedded) { p.set("menubar", "true"); p.set("preview", "true"); } StringArray a; for (auto& x : p.getAllKeys()) a.add(x + "=" + esc(p[x])); return origin + "/api/v1/oauth/authorize?" + a.joinIntoString("&");
 }
 void Service::answer(std::map<String, String>& q, const Ticket& t, const std::function<void(const String&)>& over)
@@ -141,7 +141,7 @@ void Service::listen(int architecture, int turn)
     const auto until = Time::getMillisecondCounterHiRes() + waitMs;
     while (turn == browseTurn && ! login.leaving())
     {
-        if (Time::getMillisecondCounterHiRes() > until) return over(T("Es kam keine Auswahl aus dem Browser zurück.")); if (door.waitUntilReady(true, 200) != 1) continue; std::unique_ptr<StreamingSocket> c(door.waitForNextConnection()); if (! c) continue; const int quiet = 1; if (setsockopt((int) c->getRawSocketHandle(), SOL_SOCKET, SO_NOSIGPIPE, &quiet, sizeof(quiet)) != 0) continue;      // legt der Browser vorher auf, beendet macOS sonst das ganze Programm
+        if (Time::getMillisecondCounterHiRes() > until) return over(T("Es kam keine Auswahl aus dem Browser zurück.")); if (door.waitUntilReady(true, 200) != 1) continue; std::unique_ptr<StreamingSocket> c(door.waitForNextConnection()); if (! c) continue; if (! netz::ruhig((int) c->getRawSocketHandle())) continue;      // legt der Browser vorher auf, beendet macOS sonst das ganze Programm
         String head; char buf[2048]; const auto slow = Time::getMillisecondCounterHiRes() + 3000; while (! head.contains("\r\n\r\n") && head.length() < 16384 && Time::getMillisecondCounterHiRes() < slow && turn == browseTurn && ! login.leaving()) { if (c->waitUntilReady(true, 200) != 1) continue; const int n = c->read(buf, sizeof(buf), false); if (n <= 0) break; head += String::fromUTF8(buf, n); }
         const auto target = head.startsWith("GET ") ? head.substring(4).upToFirstOccurrenceOf(" ", false, false) : String(); auto q = answers(target);
         const bool here = target.upToFirstOccurrenceOf("?", false, false) == "/callback", mine = here && q["state"] == t.wanted; const auto say = [&](const char* status, const String& text) { const String html = "<!doctype html><meta charset=\"utf-8\"><title>Glutkern</title><body style=\"background:#1a201e;color:#f0ead6;font:18px -apple-system,Helvetica,sans-serif;display:grid;place-items:center;height:90vh\"><p>" + text + "</p></body>"; const String out = String("HTTP/1.1 ") + status + "\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + String((int) html.getNumBytesAsUTF8()) + "\r\nCache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nConnection: close\r\n\r\n" + html; c->write(out.toRawUTF8(), (int) out.getNumBytesAsUTF8()); c->close(); };
