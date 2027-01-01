@@ -1,16 +1,16 @@
 # Runs test groups on Windows. Every run uses its own temporary library, so your real one stays untouched.
-# Usage: ./test.ps1 [group ...]     $env:JOBS = 4 sets how many run at once
+# Usage: ./test.ps1 [group ...]     group:part runs one part of a group     $env:JOBS = 4 sets how many run at once
 # Not here: video and mund. Camera features do not exist on Windows yet.
 param([Parameter(ValueFromRemainingArguments)][string[]]$Groups)
 $ErrorActionPreference = 'Stop'; Set-Location $PSScriptRoot
 $exe = "$PSScriptRoot/glutkern/build/GlutkernTests_artefacts/Release/GlutkernTests.exe"; if (-not (Test-Path $exe)) { throw 'Run ./build.ps1 GlutkernTests first.' }
-if (-not $Groups) { $Groups = -split 'core midi bestand ab auftritt bewegung board boost brummen drums effekte factory finder freeze gate griffbrett handy harmonizer kette langsam live looper messung midiaus morph nachklang pedale pegel poly ruhe saiten setlist sicherung song sustain synth talkbox tonmatch tuning umbau verlauf wechsel wege zusammen' }
+if (-not $Groups) { $Groups = -split 'zusammen ab messung harmonizer core midi bestand auftritt bewegung board boost brummen drums effekte factory fern finder freeze gate griffbrett handy kette langsam live looper midiaus morph nachklang pedale pegel poly raw:aufnahme raw:dateien raw:takt raw:wiedergabe ruhe saiten schluesselbund setlist sicherung song sustain synth talkbox tone3000 tonmatch tuning umbau verlauf wechsel wege' }
 $log = "$PSScriptRoot/.test/log"; Remove-Item .test -Recurse -Force -ErrorAction Ignore; New-Item -ItemType Directory -Force $log, .test/models | Out-Null
 Copy-Item glutkern/libs/NeuralAmpModelerCore/example_models/wavenet_a1_standard.nam .test/models
 $queue = [Collections.Queue]::new($Groups); $running = @(); $failed = $false; $jobs = if ($env:JOBS) { [int]$env:JOBS } else { 4 }
 while ($queue.Count -or $running) {
   while ($queue.Count -and $running.Count -lt $jobs) {
-    $g = $queue.Dequeue(); $p = Start-Process $exe -ArgumentList $g, "`"$PSScriptRoot/.test/models`"" -RedirectStandardOutput "$log/$g.txt" -RedirectStandardError "$log/$g.err.txt" -PassThru -NoNewWindow
+    $g, $part = $queue.Dequeue() -split ':'; $list = @($g, "`"$PSScriptRoot/.test/models`"") + @($part | Where-Object { $_ }); if ($part) { $g = "$g-$part" }; $p = Start-Process $exe -ArgumentList $list -RedirectStandardOutput "$log/$g.txt" -RedirectStandardError "$log/$g.err.txt" -PassThru -NoNewWindow
     $null = $p.Handle; $running += [pscustomobject]@{ Name = $g; Process = $p; Start = Get-Date }
   }
   Start-Sleep -Milliseconds 300

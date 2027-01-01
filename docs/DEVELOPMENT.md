@@ -46,7 +46,7 @@ In the audio thread: no allocation, no locks, no file access.
 
 Always use `test.sh`. It gives every group its own temporary home folder. Started directly, the test program can write to your real settings. Lines start with `ok` or `FEHLER` (failure).
 
-The groups `ausgang`, `blende`, `neu`, `tone3000` and `uebung` are not in the standard run, because they only pass with real amp models or presets in the library and no such files are included. Other modes of the test program need personal recordings, a preset library, a camera or a real Stream Deck. They are not part of the standard run.
+The groups `ausgang`, `blende`, `neu` and `uebung` are not in the standard run, because they only pass with real amp models or presets in the library and no such files are included. Other modes of the test program need personal recordings, a preset library, a camera or a real Stream Deck. They are not part of the standard run.
 
 The Stream Deck plugin has its own test:
 
@@ -66,4 +66,11 @@ node test.mjs "$PWD"
 
 ## Windows
 
-A Windows version is in the works. The code so far only builds on the Mac: it uses macOS frameworks, has one Objective-C++ file and targets arm64.
+`build.ps1`, `test.ps1` and `package.ps1` do the same as the shell scripts on the Mac. The compiler is clang-cl, with AVX2 and FMA switched on. `windows/check.ps1` is for the build machine only: it installs the package, starts the app, loads the VST3 and uninstalls everything again.
+
+- Files, network and random numbers go through `Platte.*` and `Netz.*`. Use these instead of POSIX or Win32 calls in other files.
+- `windows.h` defines macros such as `near`, `far` and `small`. `Dsp.h` removes them again after the NeuralAmpModelerCore headers.
+- Texts that differ on Windows are in `SprachenWindows.inc`.
+- There is no camera code. `kamera::system()` returns `nullptr`, the interface then hides or explains these features, as in the plugin.
+- Windows has no virtual MIDI ports, so "Guitar as MIDI keyboard" looks for a loopMIDI port.
+- Paths inside presets always use `/`.

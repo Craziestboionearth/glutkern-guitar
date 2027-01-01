@@ -9,6 +9,8 @@ Glutkern itself is licensed under the AGPL-3.0 (see [LICENSE](LICENSE)). It buil
 | [AudioDSPTools](https://github.com/sdatkinson/AudioDSPTools) | Part of NeuralAmpModelerCore | MIT, Steven Atkinson |
 | [Eigen](https://gitlab.com/libeigen/eigen) | Maths for NeuralAmpModelerCore | MPL-2.0, some files under other compatible licences |
 | [nlohmann/json](https://github.com/nlohmann/json) | Reading `.nam` files | MIT, Niels Lohmann |
+| [ASIO SDK](https://www.steinberg.net/developers/) headers, bundled with JUCE | Audio drivers on Windows | GPL-3.0 (ASIO is dual-licensed), Steinberg Media Technologies |
+| [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/) loader | TONE3000 page on Windows, downloaded while building | BSD-3-Clause, Microsoft |
 | [Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums), Karoryfer Samples | Drum kit "rock" | CC0 1.0 |
 | [Virtuosity Drums](https://github.com/sfzinstruments/virtuosity_drums), Versilian Studios and Karoryfer Samples | Drum kit "club" | CC0 1.0 |
 
