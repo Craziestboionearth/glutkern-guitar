@@ -1,6 +1,6 @@
 # Glutkern
 
-**Ein quelloffenes Gitarren-Rig für den Mac.** Amps, Pedale, Boxen, Looper, Schlagzeug, Übungshilfen und Live-Funktionen in einer App, dazu als VST3- und Audio-Unit-Plugin.
+**Ein quelloffenes Gitarren-Rig für Mac und Windows.** Amps, Pedale, Boxen, Looper, Schlagzeug, Übungshilfen und Live-Funktionen in einer App, dazu als VST3-Plugin und auf dem Mac auch als Audio Unit.
 
 [English version](README.md)
 
@@ -21,11 +21,11 @@ Die Oberfläche gibt es auf Deutsch, Englisch, Französisch, Spanisch, Italienis
 
 Glutkern ist ein Hobbyprojekt und wird laufend weiterentwickelt. Es läuft bisher auf einem einzigen Mac mit Apple-Chip, anderswo ist mit Ecken und Kanten zu rechnen. Kamera, zweiter Ausgang, Handy-Fernbedienung und virtuelles Tuning sind mit echtem Gerät kaum oder gar nicht getestet. Rückmeldungen sind willkommen.
 
-**Windows:** Eine Windows-Version ist gerade in Arbeit. Einen Download dafür gibt es noch nicht.
+**Windows:** Die Windows-Version lässt sich bauen und installieren und besteht die automatischen Tests auf einem Windows-Baurechner. Mit einer echten Gitarre hat sie noch niemand gespielt. In den Veröffentlichungen gibt es noch keinen Download, du kannst sie aber selbst bauen, siehe unten. Video-Aufnahme und Talkbox-Steuerung mit dem Mund brauchen die Kamera und gibt es nur auf dem Mac. „Gitarre als MIDI-Keyboard“ braucht das kostenlose Programm [loopMIDI](https://www.tobias-erichsen.de/software/loopmidi.html) mit einem Anschluss namens „Glutkern Gitarre“.
 
 ## Herunterladen
 
-Du brauchst einen Mac mit Apple-Chip und macOS 13 oder neuer.
+Bisher gibt es nur einen Download für den Mac. Du brauchst einen Mac mit Apple-Chip und macOS 13 oder neuer.
 
 1. Lade die `.dmg` aus der [neuesten Version](https://github.com/Craziestboionearth/glutkern-guitar/releases/latest) und öffne sie.
 2. Zieh Glutkern auf Applications (Programme) und öffne es.
@@ -35,6 +35,8 @@ Du brauchst einen Mac mit Apple-Chip und macOS 13 oder neuer.
 VST3 und Audio Unit liegen im Ordner `Plug-ins` der `.dmg`, mit einer kurzen Anleitung daneben.
 
 ## Selbst bauen
+
+### Mac
 
 Du brauchst einen Mac mit Apple-Chip, macOS 13 oder neuer, Xcode, CMake ab 3.24 und Ninja (`brew install cmake ninja`).
 
@@ -46,7 +48,21 @@ cd glutkern-guitar
 
 `install.sh` baut App, VST3 und AU, signiert sie lokal und legt sie in `/Applications` und `~/Library/Audio/Plug-Ins`. Nur bauen geht mit `./build.sh`, die `.dmg` macht `./package.sh`. Die Ergebnisse liegen in `glutkern/build/Glutkern_artefacts/Release`.
 
-Presets, Modelle und Einstellungen liegen in `~/Music/Glutkern`.
+### Windows
+
+Du brauchst Windows 10 oder 11 (64 Bit), einen Prozessor mit AVX2 und Visual Studio 2022 oder neuer mit „Desktopentwicklung mit C++“ und den „C++-Clang-Tools für Windows“. In PowerShell 7:
+
+```powershell
+git clone --recurse-submodules --shallow-submodules https://github.com/Craziestboionearth/glutkern-guitar.git
+cd glutkern-guitar
+./build.ps1
+```
+
+`./package.ps1` macht ein Installationsprogramm und eine `.zip`, für das Installationsprogramm braucht es [Inno Setup 6](https://jrsoftware.org/isinfo.php). Nimm den ASIO-Treiber deines Audio-Interfaces, wenn es einen hat.
+
+### Deine Dateien
+
+Presets, Modelle und Einstellungen liegen im Ordner `Glutkern` in deinem Musikordner.
 
 Amp-Modelle und Boxen-Impulse sind nicht dabei. Die eingebauten Amps und Boxen brauchen keine Dateien.
 
