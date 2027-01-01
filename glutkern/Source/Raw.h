@@ -52,7 +52,7 @@ class Recorder : private juce::Thread
 {
 public:
     Recorder() : Thread("Glutkern Raw Aufnahme") {}
-    ~Recorder() override { stop(); waitDone(10000); }
+    ~Recorder() override { stallForTest = false; stop(); waitDone(-1); }      // so lange es dauert: der Schreiber benutzt alles hier noch
     // Nachrichten-Thread
     bool start(const juce::File& folder, int channels, double rate, std::unique_ptr<juce::XmlElement> note);
     void stop(); bool waitDone(int ms) { return waitForThreadToExit(ms); }   // nie gewaltsam beenden: das koennte Daten kosten

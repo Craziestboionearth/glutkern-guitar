@@ -44,7 +44,13 @@ int64 schreib(int fd, const void* d, size_t n, int64 at, int& e)
     while (n > 0) { OVERLAPPED o {}; o.Offset = (DWORD) at; o.OffsetHigh = (DWORD) (at >> 32); DWORD k = 0; if (! WriteFile(griff(fd), c, (DWORD) juce::jmin(n, (size_t) 1 << 30), &k, &o)) { e = grund(GetLastError()); break; } if (k == 0) { e = EIO; break; } c += k; at += k; done += k; n -= k; } return done;
 }
 bool kuerzen(int fd, int64 n) { return _chsize_s(fd, n) == 0; }
-void sichern(int fd) { FlushFileBuffers(griff(fd)); }
+// Wie fsync auf dem Mac: die Daten gehen zum Laufwerk, dessen eigener Zwischenspeicher wird aber nicht geleert. FlushFileBuffers taete das fuer das ganze Laufwerk und haelt die Aufnahme dann sekundenlang auf.
+void sichern(int fd)
+{
+    struct Stand { union { LONG status; void* zeiger; }; ULONG_PTR info; }; using Flush = LONG (NTAPI*)(HANDLE, ULONG, void*, ULONG, Stand*);
+    static const auto leise = reinterpret_cast<Flush>(reinterpret_cast<void*>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtFlushBuffersFileEx")));
+    Stand st {}; if (leise == nullptr || leise(griff(fd), 2 /* FLUSH_FLAGS_NO_SYNC */, nullptr, 0, &st) < 0) FlushFileBuffers(griff(fd));
+}
 void zu(int fd) { _close(fd); }
 bool gesperrt(const File& f)      // wer schreibt, laesst sich nicht aussperren: dann scheitert das Oeffnen
 {
